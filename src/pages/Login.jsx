@@ -4,11 +4,23 @@ import { Button } from "antd";
 import { FaFacebook } from "react-icons/fa";
 import { FaGoogle } from "react-icons/fa";
 import { GoogleLogin } from "@react-oauth/google";
+import axios from "axios";
 
 export default function Login() {
-  const handleGoogleSuccess = (response) => {
+  const handleGoogleSuccess = async (response) => {
     console.log("Google login success:", response);
     // gửi token lên backend để verify và đăng nhập
+    try {
+      const res = await axios.post(
+        "https://localhost:7228/api/Auth/verify-google-id-token",
+        {
+          credential: response.credential,
+        }
+      );
+      console.log("Response from backend:", res.data);
+    } catch (err) {
+      console.log("Error during Google login:", err);
+    }
   };
 
   const handleGoogleFailure = () => {
@@ -34,7 +46,13 @@ export default function Login() {
               </Button>
             </div>
           </div>
-          <div></div>
+          <div className="login__side__right">
+            <img
+              src={"../src/img/logoMoment1.png"}
+              alt="TheMoment Logo"
+              style={{ width: "70%" }}
+            />
+          </div>
         </div>
       </div>
     </>
