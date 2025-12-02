@@ -36,22 +36,6 @@ export default function About() {
             </section>
 
             <section className="team-section">
-                <h2
-                    className="section-title"
-                    style={{ textAlign: "center" }}
-                >
-                    Đội ngũ sáng lập (Group 5)
-                </h2>
-
-                <p
-                    style={{
-                        textAlign: "center",
-                        color: "var(--text-light)"
-                    }}
-                >
-                    Class: SE1886 - NET | Lecturer: Vũ Hồng Thái
-                </p>
-
                 <div className="team-grid">
 
                     <div className="team-member">
