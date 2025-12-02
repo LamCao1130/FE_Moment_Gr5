@@ -11,8 +11,8 @@ export default function Header() {
                 </ul>
             </nav>
             <div className="auth-buttons">
-                <a href="#" className="btn-login">Đăng nhập</a>
-                <a href="#" className="btn-cta">Trải nghiệm ngay</a>
+                <a href="/login" className="btn-login">Đăng nhập</a>
+                <a href="/register" className="btn-cta">Trải nghiệm ngay</a>
             </div>
         </header>
     );
