@@ -1,4 +1,7 @@
+import { useNavigate } from "react-router-dom";
+
 export default function Header() {
+  let navigate = useNavigate();
   return (
     <header className="header">
       <div className="logo">
@@ -27,10 +30,20 @@ export default function Header() {
         </ul>
       </nav>
       <div className="auth-buttons">
-        <a href="/login" className="btn-login">
+        <a
+          onClick={() => {
+            navigate("/login");
+          }}
+          className="btn-login"
+        >
           Đăng nhập
         </a>
-        <a href="/register" className="btn-cta">
+        <a
+          onClick={() => {
+            navigate("/login");
+          }}
+          className="btn-cta"
+        >
           Trải nghiệm ngay
         </a>
       </div>
