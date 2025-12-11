@@ -8,6 +8,9 @@ import MenuComponent from "../components/Menu.jsx";
 import Fail403 from "../components/Fail403.jsx";
 import CustomerProtectRouter from "./CustomerProtectRouter.jsx";
 import PrivateRouter from "./PrivateRouter.jsx";
+import Diary from "../pages/Diary.jsx";
+import Chat from "../pages/Chat.jsx";
+import Confidant from "../pages/Confidant.jsx";
 
 export const router = createBrowserRouter([
   {
@@ -30,6 +33,9 @@ export const router = createBrowserRouter([
     children: [
       { path: "", element: <Overview /> },
       { path: "testFeeling", element: <TestFeeling /> },
+      { path: "diary", element: <Diary /> },
+      { path: "chat", element: <Chat /> },
+      { path: "confidant", element: <Confidant /> },
     ],
   },
   {

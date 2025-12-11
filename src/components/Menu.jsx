@@ -12,6 +12,52 @@ import { Outlet, useNavigate } from "react-router-dom";
 import { Layout } from "antd";
 
 const { Sider, Content } = Layout;
+
+const items = [
+  // Header
+  {
+    key: "header",
+    disabled: true,
+    style: {
+      paddingBottom: "50px",
+      paddingTop: "40px",
+    },
+    label: (
+      <div style={{ textAlign: "center" }}>
+        <h1 style={{ margin: 0, color: "black", fontWeight: "700" }}>
+          TheMoment
+        </h1>
+      </div>
+    ),
+  },
+
+  // Menu items
+  {
+    key: "/customer",
+    icon: <HomeOutlined />,
+    label: "Tổng quan",
+  },
+  {
+    key: "/customer/testFeeling",
+    icon: <FundOutlined />,
+    label: "Test cảm xúc",
+  },
+  {
+    key: "/customer/diary",
+    icon: <SnippetsFilled />,
+    label: "Nhật ký",
+  },
+  {
+    key: "/customer/chat",
+    icon: <CommentOutlined />,
+    label: "Trò chuyện",
+  },
+  {
+    key: "/customer/confidant",
+    icon: <TeamOutlined />,
+    label: "Người tâm sự",
+  },
+];
 const MenuComponent = () => {
   const navigate = useNavigate();
 
@@ -23,36 +69,9 @@ const MenuComponent = () => {
             mode="inline"
             style={{ width: "20%" }}
             className="menu__component"
+            items={items}
             onClick={(e) => navigate(e.key)}
-          >
-            <div
-              className="menu__header"
-              style={{ textAlign: "center", margin: "60px 30px" }}
-            >
-              <h1>TheMoment</h1>
-            </div>
-
-            {/* Các item */}
-            <Menu.Item key="/customer" icon={<HomeOutlined />}>
-              Tổng quan
-            </Menu.Item>
-
-            <Menu.Item key="/customer/testFeeling" icon={<FundOutlined />}>
-              Test cảm xúc
-            </Menu.Item>
-
-            <Menu.Item key="/customer/diary" icon={<SnippetsFilled />}>
-              Nhật ký
-            </Menu.Item>
-
-            <Menu.Item key="/customer/chat" icon={<CommentOutlined />}>
-              Trò chuyện
-            </Menu.Item>
-
-            <Menu.Item key="/customer/confidant" icon={<TeamOutlined />}>
-              Người tâm sự
-            </Menu.Item>
-          </Menu>
+          />
         </Sider>
         <Layout>
           <Content style={{ padding: 24 }}>
