@@ -9,7 +9,7 @@ html {
 }
 
 .login__page {
-  background-image: url("../img/tai-hinh-nen-mien-phi.jpg");
+  background-color: #e8f5e9;
   background-size: cover;
   background-repeat: no-repeat;
   min-height: 100vh;

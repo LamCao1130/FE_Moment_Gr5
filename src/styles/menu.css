@@ -1,0 +1,6 @@
+.menu__component {
+  height: 100vh;
+  background-color: #fefbfb;
+  border-right: none;
+  position: fixed;
+}
