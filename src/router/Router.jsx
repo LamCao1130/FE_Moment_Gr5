@@ -2,9 +2,38 @@ import { createBrowserRouter } from "react-router-dom";
 import App from "../App";
 import Login from "../pages/Login";
 import About from "../pages/About.jsx";
+import Overview from "../pages/Overview.jsx";
+import TestFeeling from "../pages/TestFeeling.jsx";
+import MenuComponent from "../components/Menu.jsx";
+import Fail403 from "../components/Fail403.jsx";
+import CustomerProtectRouter from "./CustomerProtectRouter.jsx";
+import PrivateRouter from "./PrivateRouter.jsx";
 
 export const router = createBrowserRouter([
-  { path: "/login", element: <Login /> },
+  {
+    path: "/login",
+    element: (
+      <PrivateRouter>
+        <Login />
+      </PrivateRouter>
+    ),
+  },
   { path: "/", element: <App /> },
   { path: "/about", element: <About /> },
+  {
+    path: "/customer",
+    element: (
+      <CustomerProtectRouter>
+        <MenuComponent />
+      </CustomerProtectRouter>
+    ),
+    children: [
+      { path: "", element: <Overview /> },
+      { path: "testFeeling", element: <TestFeeling /> },
+    ],
+  },
+  {
+    path: "/fail403",
+    element: <Fail403 />,
+  },
 ]);
