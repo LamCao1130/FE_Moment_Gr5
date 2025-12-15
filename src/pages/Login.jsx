@@ -24,6 +24,7 @@ export default function Login() {
         Email: username,
         Password: password,
       });
+      console.log("Response from backend:", res.data);
       localStorage.setItem("accessToken", res.data.accessToken);
       localStorage.setItem("refreshToken", res.data.refreshToken);
 
@@ -37,6 +38,7 @@ export default function Login() {
         navigate("/customer");
       }
     } catch (err) {
+      console.error("Login failed:", err);
       message.error("Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin.");
       return;
     }

@@ -1,6 +1,17 @@
 import { useNavigate } from "react-router-dom";
+import { jwtDecode } from "jwt-decode";
+import { useEffect, useState } from "react";
+import { UserOutlined } from "@ant-design/icons";
 
 export default function Header() {
+  let [user, setUser] = useState(null);
+  let token = localStorage.getItem("accessToken");
+  let decodedToken = token ? jwtDecode(token) : null;
+  useEffect(() => {
+    if (decodedToken) {
+      setUser(decodedToken.name);
+    }
+  }, [decodedToken]);
   let navigate = useNavigate();
   return (
     <header className="header">
@@ -30,14 +41,20 @@ export default function Header() {
         </ul>
       </nav>
       <div className="auth-buttons">
-        <a
-          onClick={() => {
-            navigate("/login");
-          }}
-          className="btn-login"
-        >
-          Đăng nhập
-        </a>
+        {user ? (
+          <span style={{ color: " var(--primary-dark)", fontWeight: "700" }}>
+            <UserOutlined /> {user}
+          </span>
+        ) : (
+          <a
+            onClick={() => {
+              navigate("/login");
+            }}
+            className="btn-login"
+          >
+            Đăng nhập
+          </a>
+        )}
         <a
           onClick={() => {
             navigate("/login");
