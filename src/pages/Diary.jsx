@@ -1,6 +1,6 @@
 import React from "react";
 import { ReloadOutlined } from "@ant-design/icons";
-import { Button, Form, Input, message } from "antd";
+import { Button, Col, DatePicker, Form, Input, message, Row } from "antd";
 import "../styles/Diary.css";
 import apiDiary from "../services/DiaryServices.js";
 
@@ -50,70 +50,83 @@ export default function Diary() {
       message.error("Failed to create diary: " + error.message);
     }
   };
+  const onChange = (date, dateString) => {
+    console.log(date, dateString);
+  };
 
   return (
     <>
       <div>
         <h1>Nhật ký tâm trạng</h1>
-        <p>Viết ra là cách tốt nhất để giải phóng suy nghĩ</p>
       </div>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between", // 👈 QUAN TRỌNG
-          alignItems: "center",
-          gap: "10px",
-          marginBottom: "20px",
-          border: "1px solid gray",
-          padding: "10px",
-          borderRadius: "10px",
-          backgroundColor: "var(--gray-50)",
-          width: "50%",
-          cursor: "pointer",
-        }}
-      >
-        <span style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-          💡 {questions[randomQuestion]}
-        </span>
+      <Row>
+        <Col span={12}>
+          <p>Viết ra là cách tốt nhất để giải phóng suy nghĩ</p>
 
-        <button
-          onClick={() =>
-            setRandomQuestion(Math.floor(Math.random() * questions.length))
-          }
-          style={{
-            height: "100%",
-            border: "none",
-            cursor: "pointer",
-            backgroundColor: "transparent",
-          }}
-        >
-          <ReloadOutlined />
-        </button>
-      </div>
-      <div className="diary__size">
-        <Form layout="vertical" onFinish={onFinish} form={form}>
-          <Form.Item
-            name="title"
-            rules={[{ required: true, message: "Vui lòng nhập tiêu đề" }]}
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between", // 👈 QUAN TRỌNG
+              alignItems: "center",
+              gap: "10px",
+              marginBottom: "20px",
+              border: "1px solid gray",
+              padding: "10px",
+              borderRadius: "10px",
+              backgroundColor: "var(--gray-50)",
+              width: "100%",
+              cursor: "pointer",
+            }}
           >
-            <Input placeholder={"Tiêu đề (Ví dụ : Một ngày mưa...)"}></Input>
-          </Form.Item>
-          <Form.Item
-            name="description"
-            rules={[{ required: true, message: "Vui lòng nhập nội dung" }]}
-          >
-            <Input.TextArea
-              rows={10}
-              placeholder={
-                "Bắt đầu viết tại đây... Hãy viết ra những suy nghĩ và cảm xúc của bạn đừng lo lắng điều gì cả cứ viết thôi."
+            <span style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+              💡 {questions[randomQuestion]}
+            </span>
+
+            <button
+              onClick={() =>
+                setRandomQuestion(Math.floor(Math.random() * questions.length))
               }
-            ></Input.TextArea>
-          </Form.Item>
-          <Button htmlType="submit" type="primary">
-            Lưu
-          </Button>
-        </Form>
-      </div>
+              style={{
+                height: "100%",
+                border: "none",
+                cursor: "pointer",
+                backgroundColor: "transparent",
+              }}
+            >
+              <ReloadOutlined />
+            </button>
+          </div>
+
+          <Form layout="vertical" onFinish={onFinish} form={form}>
+            <Form.Item
+              name="title"
+              rules={[{ required: true, message: "Vui lòng nhập tiêu đề" }]}
+            >
+              <Input placeholder={"Tiêu đề (Ví dụ : Một ngày mưa...)"}></Input>
+            </Form.Item>
+            <Form.Item
+              name="description"
+              rules={[{ required: true, message: "Vui lòng nhập nội dung" }]}
+            >
+              <Input.TextArea
+                rows={10}
+                placeholder={
+                  "Bắt đầu viết tại đây... Hãy viết ra những suy nghĩ và cảm xúc của bạn đừng lo lắng điều gì cả cứ viết thôi."
+                }
+              ></Input.TextArea>
+            </Form.Item>
+            <Button htmlType="submit" type="primary">
+              Lưu
+            </Button>
+          </Form>
+        </Col>
+        <Col span={12} className="diary__list">
+          <div>
+            <p>Dòng thời gian của bạn</p>
+            <DatePicker onChange={onChange} />
+          </div>
+        </Col>
+      </Row>
     </>
   );
 }
