@@ -15,7 +15,6 @@ const RoomList = ({ onSelectRoom, activeRoomId }) => {
                 setLoading(true);
                 const data = await apiChat.getAllChat();
                 setRooms(data);
-                console.log(data);
             } catch (error) {
                 console.error("Lỗi tải danh sách chat:", error);
             } finally {
@@ -75,7 +74,6 @@ const ChatWindow = ({ room }) => {
                 isMine: Number(message.senderId) === Number(userId),
                 time: formatTime(message.createdAt),
             }));
-            console.log(user);
             setMessages(formatted);
         };
         fetchMessages();
@@ -92,7 +90,6 @@ const ChatWindow = ({ room }) => {
         setInputValue("");
 
         const responseData = await chatServices.sendMessage(room.roomId, contentToSend);
-        console.log(responseData);
 
         const newMessage = {
             id: responseData.messageId || Date.now(),
