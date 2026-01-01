@@ -1,5 +1,227 @@
-import React from "react";
+import React, { useEffect, useState, useRef } from "react";
+import "../styles/chat.css";
+// import { HubConnectionBuilder } from '@microsoft/signalr'; // Tạm thời comment nếu chưa dùng
+import apiChat from "../services/ChatServices.js";
+import {formatTime, getUserFromToken} from "../utils/utils.js";
+import chatServices from "../services/ChatServices.js";
+
+const RoomList = ({ onSelectRoom, activeRoomId }) => {
+    const [rooms, setRooms] = useState([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchRooms = async () => {
+            try {
+                setLoading(true);
+                const data = await apiChat.getAllChat();
+                setRooms(data);
+                console.log(data);
+            } catch (error) {
+                console.error("Lỗi tải danh sách chat:", error);
+            } finally {
+                setLoading(false);
+            }
+        };
+        fetchRooms();
+    }, []);
+
+    if (loading) return <div className="chat-list"><p style={{padding: 20}}>Đang tải danh sách...</p></div>;
+
+    return (
+        <div id="list-friends" className="chat-list">
+            {rooms.map((room) => (
+                <div
+                    key={room.roomId}
+                    className={`chat-item ${activeRoomId === room.roomId ? 'active' : ''}`}
+                    onClick={() => onSelectRoom(room)}
+                >
+                    <img
+                        src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?ixlib=rb-1.2.1&auto=format&fit=crop&w=100&q=80"
+                        alt="User"
+                    />
+                    <div className="chat-info">
+                        <h4>User {room.userReceiveId || room.customerReceiveId || "Unknown"}</h4>
+                        <p>{room.lastMessage || "Bắt đầu cuộc trò chuyện"}</p>
+                    </div>
+                    <span className="time">
+                        {room.lastTime ? new Date(room.lastTime).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : ""}
+                    </span>
+                    {room.unreadCount > 0 && (
+                        <div className="friend-status-bubble">{room.unreadCount}</div>
+                    )}
+                </div>
+            ))}
+        </div>
+    );
+};
+
+const ChatWindow = ({ room }) => {
+    const [messages, setMessages] = useState([]);
+    const [inputValue, setInputValue] = useState("");
+    const messagesEndRef = useRef(null);
+
+    useEffect(() => {
+        const fetchMessages = async () => {
+            const ms = await apiChat.getMessages(room.roomId);
+            const user = getUserFromToken();
+            const userId =
+                user[
+                    "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"
+                    ];
+
+            const formatted = (ms ?? []).map(message => ({
+                id: message.messageId,
+                content: message.messageContent,
+                isMine: Number(message.senderId) === Number(userId),
+                time: formatTime(message.createdAt),
+            }));
+            console.log(user);
+            setMessages(formatted);
+        };
+        fetchMessages();
+    }, [room]);
+
+    useEffect(() => {
+        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }, [messages]);
+
+    const handleSendMessage = async () => {
+        if (!inputValue.trim()) return;
+
+        const contentToSend = inputValue;
+        setInputValue("");
+
+        const responseData = await chatServices.sendMessage(room.roomId, contentToSend);
+        console.log(responseData);
+
+        const newMessage = {
+            id: responseData.messageId || Date.now(),
+            content: contentToSend,
+            isMine: true,
+            time: formatTime(new Date())
+        };
+
+        setMessages((prevMessages) => [...prevMessages, newMessage]);
+    };
+
+    const handleKeyPress = (e) => {
+        if (e.key === 'Enter') handleSendMessage();
+    };
+
+    if (!room) {
+        return (
+            <section className="chat-window-panel" style={{alignItems:'center', justifyContent:'center'}}>
+                <p>Chọn một cuộc trò chuyện để bắt đầu</p>
+            </section>
+        );
+    }
+
+    return (
+        <section className="chat-window-panel">
+            <div className="chat-header">
+                <div className="header-user">
+                    <img
+                        src="/user.png"
+                        alt="Avatar"
+                    />
+                    <div>
+                        {/*<h3 id="chatWithName">User {room.userReceiveId || "Unknown"}</h3>*/}
+                        <span className="active-status">Đang hoạt động</span>
+                    </div>
+                </div>
+                <div className="header-actions">
+                    <button className="icon-btn"><i className="ri-phone-line"></i></button>
+                    <button className="icon-btn"><i className="ri-more-2-fill"></i></button>
+                </div>
+            </div>
+
+            <div className="messages-area" id="messagesArea">
+                {messages.map((msg) => (
+                    <div key={msg.id} className={`message ${msg.isMine ? 'sent' : 'received'}`}>
+                        <p>{msg.content}</p>
+                        <span className="msg-time">{msg.time}</span>
+                    </div>
+                ))}
+                <div ref={messagesEndRef} />
+            </div>
+
+            <div className="chat-input-area">
+                <button className="attach-btn"><i className="ri-add-circle-line"></i></button>
+                <input
+                    type="text"
+                    placeholder="Nhập tin nhắn..."
+                    value={inputValue}
+                    onChange={(e) => setInputValue(e.target.value)}
+                    onKeyDown={handleKeyPress}
+                />
+                <button className="send-btn" onClick={handleSendMessage}>
+                    {/*<i className="ri-send-plane-fill"></i>*/}
+                    <img src="/icons/send.png" alt="send" style={{
+                        width: 25,
+                    }}/>
+                </button>
+            </div>
+        </section>
+    );
+};
 
 export default function Chat() {
-  return <div>Tin nhắn</div>;
+    const [selectedRoom, setSelectedRoom] = useState(null);
+    const [activeTab, setActiveTab] = useState('friends'); // 'friends' | 'community'
+
+    return (
+        <div className="chat-layout">
+            <section className="chat-sidebar-panel">
+                <div className="my-status-box">
+                    <div className="avatar-wrap">
+                        <img
+                            src="/user.png"
+                            alt="Me"
+                        />
+                        <div className="online-dot"></div>
+                    </div>
+                    <div className="status-content">
+                        <span className="status-label">Suy nghĩ của bạn:</span>
+                        <p className="status-text">Đang cảm thấy hơi buồn... 🌧️</p>
+                    </div>
+                    <i className="ri-edit-2-line edit-icon"></i>
+                </div>
+
+                <div className="switch-tabs">
+                    <button
+                        className={`tab-btn ${activeTab === 'friends' ? 'active' : ''}`}
+                        onClick={() => setActiveTab('friends')}
+                    >
+                        Tin nhắn
+                    </button>
+                    <button
+                        className={`tab-btn ${activeTab === 'community' ? 'active' : ''}`}
+                        onClick={() => setActiveTab('community')}
+                    >
+                        Cộng đồng 🌍
+                    </button>
+                </div>
+
+                {activeTab === 'friends' ? (
+                    <RoomList
+                        onSelectRoom={setSelectedRoom}
+                        activeRoomId={selectedRoom?.roomId}
+                    />
+                ) : (
+                    <div id="list-community" className="chat-list">
+                        <div className="community-note-card">
+                            <div className="note-header">
+                                <span className="anon-name">Người lạ #201</span>
+                                <span className="time-ago">5p trước</span>
+                            </div>
+                            <p className="note-text">"Hôm nay mình trượt phỏng vấn lần thứ 3 rồi..."</p>
+                            <button className="btn-hug">🤗 Gửi cái ôm</button>
+                        </div>
+                    </div>
+                )}
+            </section>
+            <ChatWindow room={selectedRoom} />
+
+        </div>
+    );
 }
