@@ -126,7 +126,7 @@ const ChatWindow = ({room}) => {
             time: formatTime(new Date())
         };
 
-        setMessages((prevMessages) => [...prevMessages, newMessage]);
+        // setMessages((prevMessages) => [...prevMessages, newMessage]);
     };
 
     const handleKeyPress = (e) => {
