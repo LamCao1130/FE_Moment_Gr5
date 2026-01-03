@@ -11,6 +11,7 @@ import PrivateRouter from "./PrivateRouter.jsx";
 import Diary from "../pages/Diary.jsx";
 import Chat from "../pages/Chat.jsx";
 import Confidant from "../pages/Confidant.jsx";
+import {SignalRProvider} from "../context/SignalRContext.jsx";
 
 export const router = createBrowserRouter([
   {
@@ -26,9 +27,11 @@ export const router = createBrowserRouter([
   {
     path: "/customer",
     element: (
-      <CustomerProtectRouter>
-        <MenuComponent />
-      </CustomerProtectRouter>
+        <SignalRProvider>
+            <CustomerProtectRouter>
+                <MenuComponent />
+            </CustomerProtectRouter>
+        </SignalRProvider>
     ),
     children: [
       { path: "", element: <Overview /> },

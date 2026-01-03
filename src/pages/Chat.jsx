@@ -1,11 +1,11 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, {useEffect, useState, useRef} from "react";
 import "../styles/chat.css";
-// import { HubConnectionBuilder } from '@microsoft/signalr'; // Tạm thời comment nếu chưa dùng
 import apiChat from "../services/ChatServices.js";
 import {formatTime, getUserFromToken} from "../utils/utils.js";
 import chatServices from "../services/ChatServices.js";
+import {useSignalR} from "../context/SignalRContext.jsx";
 
-const RoomList = ({ onSelectRoom, activeRoomId }) => {
+const RoomList = ({onSelectRoom, activeRoomId}) => {
     const [rooms, setRooms] = useState([]);
     const [loading, setLoading] = useState(true);
 
@@ -35,7 +35,7 @@ const RoomList = ({ onSelectRoom, activeRoomId }) => {
                     onClick={() => onSelectRoom(room)}
                 >
                     <img
-                        src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?ixlib=rb-1.2.1&auto=format&fit=crop&w=100&q=80"
+                        src="/user.png"
                         alt="User"
                     />
                     <div className="chat-info">
@@ -43,7 +43,10 @@ const RoomList = ({ onSelectRoom, activeRoomId }) => {
                         <p>{room.lastMessage || "Bắt đầu cuộc trò chuyện"}</p>
                     </div>
                     <span className="time">
-                        {room.lastTime ? new Date(room.lastTime).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : ""}
+                        {room.lastTime ? new Date(room.lastTime).toLocaleTimeString([], {
+                            hour: '2-digit',
+                            minute: '2-digit'
+                        }) : ""}
                     </span>
                     {room.unreadCount > 0 && (
                         <div className="friend-status-bubble">{room.unreadCount}</div>
@@ -54,12 +57,28 @@ const RoomList = ({ onSelectRoom, activeRoomId }) => {
     );
 };
 
-const ChatWindow = ({ room }) => {
-    const [messages, setMessages] = useState([]);
+const ChatWindow = ({room}) => {
+    const {connection, messages, setMessages, setCurrentRoomId} = useSignalR();
+    // const [messages, setMessages] = useState([]);
     const [inputValue, setInputValue] = useState("");
     const messagesEndRef = useRef(null);
 
     useEffect(() => {
+        if (!room) return;
+        setCurrentRoomId(room.roomId);
+
+        const joinChatRoom = async () => {
+            if (connection && connection.state === "Connected") {
+                try {
+                    console.log("Đang Join Room:", room.roomId);
+                    await connection.invoke("JoinRoom", room.roomId.toString());
+                } catch (err) {
+                    console.error("Lỗi Join Room:", err);
+                }
+            }
+        };
+        joinChatRoom();
+
         const fetchMessages = async () => {
             const ms = await apiChat.getMessages(room.roomId);
             const user = getUserFromToken();
@@ -77,10 +96,19 @@ const ChatWindow = ({ room }) => {
             setMessages(formatted);
         };
         fetchMessages();
-    }, [room]);
+
+        return () => {
+            if (connection && connection.state === "Connected") {
+                console.log("Rời phòng:", room.roomId);
+                connection.invoke("LeaveRoom", room.roomId.toString())
+                    .catch(err => console.error("Lỗi Leave Room", err));
+            }
+            setCurrentRoomId(null);
+        };
+    }, [room?.roomId]);
 
     useEffect(() => {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+        messagesEndRef.current?.scrollIntoView({behavior: "smooth"});
     }, [messages]);
 
     const handleSendMessage = async () => {
@@ -107,7 +135,7 @@ const ChatWindow = ({ room }) => {
 
     if (!room) {
         return (
-            <section className="chat-window-panel" style={{alignItems:'center', justifyContent:'center'}}>
+            <section className="chat-window-panel" style={{alignItems: 'center', justifyContent: 'center'}}>
                 <p>Chọn một cuộc trò chuyện để bắt đầu</p>
             </section>
         );
@@ -139,7 +167,7 @@ const ChatWindow = ({ room }) => {
                         <span className="msg-time">{msg.time}</span>
                     </div>
                 ))}
-                <div ref={messagesEndRef} />
+                <div ref={messagesEndRef}/>
             </div>
 
             <div className="chat-input-area">
@@ -217,8 +245,7 @@ export default function Chat() {
                     </div>
                 )}
             </section>
-            <ChatWindow room={selectedRoom} />
-
+            <ChatWindow room={selectedRoom}/>
         </div>
     );
 }
