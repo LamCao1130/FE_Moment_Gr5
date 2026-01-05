@@ -14,6 +14,7 @@ const RoomList = ({onSelectRoom, activeRoomId}) => {
             try {
                 setLoading(true);
                 const data = await apiChat.getAllChat();
+                console.log(data);
                 setRooms(data);
             } catch (error) {
                 console.error("Lỗi tải danh sách chat:", error);
@@ -39,7 +40,7 @@ const RoomList = ({onSelectRoom, activeRoomId}) => {
                         alt="User"
                     />
                     <div className="chat-info">
-                        <h4>User {room.userReceiveId || room.customerReceiveId || "Unknown"}</h4>
+                        <h4>{room.displayName ?? "Người dùng không xác định" }</h4>
                         <p>{room.lastMessage || "Bắt đầu cuộc trò chuyện"}</p>
                     </div>
                     <span className="time">
@@ -150,7 +151,7 @@ const ChatWindow = ({room}) => {
                         alt="Avatar"
                     />
                     <div>
-                        {/*<h3 id="chatWithName">User {room.userReceiveId || "Unknown"}</h3>*/}
+                        <h3 id="chatWithName">User {room.userReceiveId || "Unknown"}</h3>
                         <span className="active-status">Đang hoạt động</span>
                     </div>
                 </div>
