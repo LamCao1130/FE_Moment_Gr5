@@ -14,7 +14,6 @@ const RoomList = ({onSelectRoom, activeRoomId}) => {
             try {
                 setLoading(true);
                 const data = await apiChat.getAllChat();
-                console.log(data);
                 setRooms(data);
             } catch (error) {
                 console.error("Lỗi tải danh sách chat:", error);
