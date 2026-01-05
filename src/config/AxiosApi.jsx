@@ -40,7 +40,7 @@ axiosApi.interceptors.response.use(
         // Gửi refresh token lên BE
         const res = await refreshApi.post(
           "https://localhost:7228/api/Auth/refresh",
-          { refreshToken: refreshToken }
+          { RefreshToken: refreshToken }
         );
 
         const newAccessToken = res.data.accessToken;
