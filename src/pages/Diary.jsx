@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ReloadOutlined } from "@ant-design/icons";
+import { ReloadOutlined, SearchOutlined } from "@ant-design/icons";
 import {
   Button,
   Card,
@@ -95,6 +95,7 @@ export default function Diary() {
     "Bạn muốn ưu tiên điều gì cho ngày mai?",
   ];
   const [form] = Form.useForm();
+  const [inforSearch, setInforSearch] = useState({});
   let onFinish = async (values) => {
     console.log("Form values:", values);
     try {
@@ -107,26 +108,26 @@ export default function Diary() {
     }
   };
   const [listDiary, setListDiary] = useState([]);
-  const onChange = async (date, dateString) => {
-    console.log(date, dateString);
-    setLoading(true);
+  const onChangeDate = async (date, dateString) => {
+    setInforSearch({ ...inforSearch, FromDate: dateString });
+  };
+  const onChangeInput = (e) => {
+    setInforSearch({ ...inforSearch, Description: e.target.value });
+  };
+  const submitSearch = async () => {
+    let decodedToken = jwtDecode(localStorage.getItem("accessToken"));
+    console.log(decodedToken);
+    const userId =
+      decodedToken[
+        "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"
+      ];
+
+    setInforSearch({ ...inforSearch, CustomerId: userId });
     try {
-      let token = localStorage.getItem("accessToken");
-      let decodedToken = jwtDecode(token);
-      console.log("Decoded Token:", decodedToken);
-      const info = {
-        CustomerId:
-          decodedToken[
-            "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"
-          ],
-        FromDate: dateString,
-      };
-      const response = await apiDiary.getDiaryByCustomerIdAndDate(info);
-      console.log("Diaries fetched:", response);
+      const response = await apiDiary.getDiaryByCustomerIdAndDate(inforSearch);
       setListDiary(response);
-      setLoading(false);
     } catch (error) {
-      message.error(error.message);
+      message.error("Thử lại sau!");
     }
   };
   {
@@ -208,8 +209,11 @@ export default function Diary() {
             <div>
               <p>Dòng thời gian của bạn</p>
               <Space.Compact style={{ width: "100%" }}>
-                <Input placeholder="Nhập từ khóa" />
-                <DatePicker onChange={onChange} />
+                <Input placeholder="Nhập từ khóa" onChange={onChangeInput} />
+                <DatePicker onChange={onChangeDate} />
+                <Button type="primary" onClick={submitSearch}>
+                  <SearchOutlined />
+                </Button>
               </Space.Compact>
               <div
                 style={{
