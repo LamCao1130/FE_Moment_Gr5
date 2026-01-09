@@ -39,8 +39,9 @@ const RoomList = ({onSelectRoom, activeRoomId}) => {
                         alt="User"
                     />
                     <div className="chat-info">
-                        <h4>{room.displayName ?? "Người dùng không xác định" }</h4>
+                        <h4>{room.displayName ?? "Người dùng không xác định"}</h4>
                         <p>{room.lastMessage || "Bắt đầu cuộc trò chuyện"}</p>
+                        {room.status != null && <div className="friend-status-bubble">{room.status}</div>}
                     </div>
                     <span className="time">
                         {room.lastTime ? new Date(room.lastTime).toLocaleTimeString([], {
@@ -70,7 +71,6 @@ const ChatWindow = ({room}) => {
         const joinChatRoom = async () => {
             if (connection && connection.state === "Connected") {
                 try {
-                    console.log("Đang Join Room:", room.roomId);
                     await connection.invoke("JoinRoom", room.roomId.toString());
                 } catch (err) {
                     console.error("Lỗi Join Room:", err);
@@ -194,22 +194,66 @@ export default function Chat() {
     const [selectedRoom, setSelectedRoom] = useState(null);
     const [activeTab, setActiveTab] = useState('friends'); // 'friends' | 'community'
 
+    const [myStatus, setMyStatus] = useState("");
+    const [isEditingStatus, setIsEditingStatus] = useState(false);
+
+    useEffect(() => {
+        const fetchStatus = async () => {
+            try {
+                const data = await chatServices.getStatus();
+                if (data && data.status) {
+                    setMyStatus(data.status);
+                }
+            } catch (error) {
+                console.error("Lỗi lấy status:", error);
+            }
+        };
+
+        fetchStatus();
+    }, []);
+
+    const handleSaveStatus = () => {
+        chatServices.updateStatus(myStatus.trim());
+        setIsEditingStatus(false);
+    };
+
+    const handleKeyDownStatus = (e) => {
+        if (e.key === 'Enter') {
+            handleSaveStatus();
+        }
+    };
+
     return (
         <div className="chat-layout">
             <section className="chat-sidebar-panel">
-                <div className="my-status-box">
+                <div
+                    className={`my-status-box ${isEditingStatus ? 'editing' : ''}`}
+                    onClick={() => !isEditingStatus && setIsEditingStatus(true)}
+                >
                     <div className="avatar-wrap">
-                        <img
-                            src="/user.png"
-                            alt="Me"
-                        />
+                        <img src="/user.png" alt="Me" />
                         <div className="online-dot"></div>
                     </div>
                     <div className="status-content">
                         <span className="status-label">Suy nghĩ của bạn:</span>
-                        <p className="status-text">Đang cảm thấy hơi buồn... 🌧️</p>
+
+                        {isEditingStatus ? (
+                            <input
+                                type="text"
+                                className="status-input-edit"
+                                value={myStatus}
+                                onChange={(e) => setMyStatus(e.target.value)}
+                                onBlur={handleSaveStatus}
+                                onKeyDown={handleKeyDownStatus}
+                                autoFocus
+                                maxLength={60}
+                            />
+                        ) : (
+                            <p className="status-text">{myStatus || "Đang cảm thấy hơi buồn... 🌧️"}</p>
+                        )}
                     </div>
-                    <i className="ri-edit-2-line edit-icon"></i>
+
+                    <i className={`edit-icon ${isEditingStatus ? 'ri-save-3-line' : 'ri-edit-2-line'}`}></i>
                 </div>
 
                 <div className="switch-tabs">
