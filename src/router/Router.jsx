@@ -11,6 +11,7 @@ import PrivateRouter from "./PrivateRouter.jsx";
 import Diary from "../pages/Diary.jsx";
 import Chat from "../pages/Chat.jsx";
 import Confidant from "../pages/Confidant.jsx";
+import TakeTest from "../pages/TakeTest.jsx";
 import {SignalRProvider} from "../context/SignalRContext.jsx";
 
 export const router = createBrowserRouter([
@@ -36,6 +37,7 @@ export const router = createBrowserRouter([
     children: [
       { path: "", element: <Overview /> },
       { path: "testFeeling", element: <TestFeeling /> },
+      { path: "takeTest", element: <TakeTest /> },
       { path: "diary", element: <Diary /> },
       { path: "chat", element: <Chat /> },
       { path: "confidant", element: <Confidant /> },
