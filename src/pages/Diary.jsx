@@ -1,10 +1,66 @@
-import React from "react";
-import { ReloadOutlined } from "@ant-design/icons";
-import { Button, Col, DatePicker, Form, Input, message, Row } from "antd";
+import React, { useState } from "react";
+import { ReloadOutlined, SearchOutlined } from "@ant-design/icons";
+import {
+  Button,
+  Card,
+  Col,
+  DatePicker,
+  Form,
+  Input,
+  message,
+  Row,
+  Space,
+} from "antd";
 import "../styles/Diary.css";
 import apiDiary from "../services/DiaryServices.js";
+import { jwtDecode } from "jwt-decode";
+import { createStyles } from "antd-style";
+import {
+  EditOutlined,
+  HeartOutlined,
+  ShareAltOutlined,
+} from "@ant-design/icons";
+
+const useStyles = createStyles(({ token }) => ({
+  root: {
+    width: 300,
+    backgroundColor: token.colorBgContainer,
+    borderRadius: token.borderRadius,
+    boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
+    border: `1px solid ${token.colorBorderSecondary}`,
+  },
+  header: {
+    borderBottom: "none",
+    paddingBottom: 8,
+  },
+  body: {
+    paddingTop: 0,
+  },
+}));
+
+const stylesCard = {
+  root: {
+    boxShadow: "0 2px 8px rgba(0,0,0,0.06)",
+    borderRadius: 8,
+  },
+  title: {
+    fontSize: 16,
+    fontWeight: 500,
+  },
+};
+const actions = [
+  <HeartOutlined key="heart" style={{ color: "#ff6b6b" }} />,
+  <ShareAltOutlined key="share" style={{ color: "#4ecdc4" }} />,
+  <EditOutlined key="edit" style={{ color: "#45b7d1" }} />,
+];
 
 export default function Diary() {
+  const [loading, setLoading] = useState(false);
+  const { styles: classNames } = useStyles();
+  const sharedCardProps = {
+    classNames,
+    actions,
+  };
   let [randomQuestion, setRandomQuestion] = React.useState(0);
   const questions = [
     "Hôm nay, điều gì làm bạn mỉm cười?",
@@ -39,6 +95,7 @@ export default function Diary() {
     "Bạn muốn ưu tiên điều gì cho ngày mai?",
   ];
   const [form] = Form.useForm();
+  const [inforSearch, setInforSearch] = useState({});
   let onFinish = async (values) => {
     console.log("Form values:", values);
     try {
@@ -50,83 +107,150 @@ export default function Diary() {
       message.error("Failed to create diary: " + error.message);
     }
   };
-  const onChange = (date, dateString) => {
-    console.log(date, dateString);
+  const [listDiary, setListDiary] = useState([]);
+  const onChangeDate = async (date, dateString) => {
+    setInforSearch({ ...inforSearch, FromDate: dateString });
   };
+  const onChangeInput = (e) => {
+    setInforSearch({ ...inforSearch, Description: e.target.value });
+  };
+  const submitSearch = async () => {
+    let decodedToken = jwtDecode(localStorage.getItem("accessToken"));
+    console.log(decodedToken);
+    const userId =
+      decodedToken[
+        "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"
+      ];
 
-  return (
-    <>
-      <div>
-        <h1>Nhật ký tâm trạng</h1>
-      </div>
-      <Row>
-        <Col span={12}>
-          <p>Viết ra là cách tốt nhất để giải phóng suy nghĩ</p>
+    setInforSearch({ ...inforSearch, CustomerId: userId });
+    try {
+      const response = await apiDiary.getDiaryByCustomerIdAndDate(inforSearch);
+      setListDiary(response);
+    } catch (error) {
+      message.error("Thử lại sau!");
+    }
+  };
+  {
+    return loading === true ? (
+      <p>Loading...</p>
+    ) : (
+      <>
+        <div>
+          <h1>Nhật ký tâm trạng</h1>
+        </div>
+        <Row>
+          <Col span={12}>
+            <p>Viết ra là cách tốt nhất để giải phóng suy nghĩ</p>
 
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between", // 👈 QUAN TRỌNG
-              alignItems: "center",
-              gap: "10px",
-              marginBottom: "20px",
-              border: "1px solid gray",
-              padding: "10px",
-              borderRadius: "10px",
-              backgroundColor: "var(--gray-50)",
-              width: "100%",
-              cursor: "pointer",
-            }}
-          >
-            <span style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-              💡 {questions[randomQuestion]}
-            </span>
-
-            <button
-              onClick={() =>
-                setRandomQuestion(Math.floor(Math.random() * questions.length))
-              }
+            <div
               style={{
-                height: "100%",
-                border: "none",
+                display: "flex",
+                justifyContent: "space-between", // 👈 QUAN TRỌNG
+                alignItems: "center",
+                gap: "10px",
+                marginBottom: "20px",
+                border: "1px solid gray",
+                padding: "10px",
+                borderRadius: "10px",
+                backgroundColor: "var(--gray-50)",
+                width: "100%",
                 cursor: "pointer",
-                backgroundColor: "transparent",
               }}
             >
-              <ReloadOutlined />
-            </button>
-          </div>
+              <span
+                style={{ display: "flex", alignItems: "center", gap: "6px" }}
+              >
+                💡 {questions[randomQuestion]}
+              </span>
 
-          <Form layout="vertical" onFinish={onFinish} form={form}>
-            <Form.Item
-              name="title"
-              rules={[{ required: true, message: "Vui lòng nhập tiêu đề" }]}
-            >
-              <Input placeholder={"Tiêu đề (Ví dụ : Một ngày mưa...)"}></Input>
-            </Form.Item>
-            <Form.Item
-              name="description"
-              rules={[{ required: true, message: "Vui lòng nhập nội dung" }]}
-            >
-              <Input.TextArea
-                rows={10}
-                placeholder={
-                  "Bắt đầu viết tại đây... Hãy viết ra những suy nghĩ và cảm xúc của bạn đừng lo lắng điều gì cả cứ viết thôi."
+              <button
+                onClick={() =>
+                  setRandomQuestion(
+                    Math.floor(Math.random() * questions.length)
+                  )
                 }
-              ></Input.TextArea>
-            </Form.Item>
-            <Button htmlType="submit" type="primary">
-              Lưu
-            </Button>
-          </Form>
-        </Col>
-        <Col span={12} className="diary__list">
-          <div>
-            <p>Dòng thời gian của bạn</p>
-            <DatePicker onChange={onChange} />
-          </div>
-        </Col>
-      </Row>
-    </>
-  );
+                style={{
+                  height: "100%",
+                  border: "none",
+                  cursor: "pointer",
+                  backgroundColor: "transparent",
+                }}
+              >
+                <ReloadOutlined />
+              </button>
+            </div>
+
+            <Form layout="vertical" onFinish={onFinish} form={form}>
+              <Form.Item
+                name="title"
+                rules={[{ required: true, message: "Vui lòng nhập tiêu đề" }]}
+              >
+                <Input
+                  placeholder={"Tiêu đề (Ví dụ : Một ngày mưa...)"}
+                ></Input>
+              </Form.Item>
+              <Form.Item
+                name="description"
+                rules={[{ required: true, message: "Vui lòng nhập nội dung" }]}
+              >
+                <Input.TextArea
+                  rows={10}
+                  placeholder={
+                    "Bắt đầu viết tại đây... Hãy viết ra những suy nghĩ và cảm xúc của bạn đừng lo lắng điều gì cả cứ viết thôi."
+                  }
+                ></Input.TextArea>
+              </Form.Item>
+              <Button htmlType="submit" type="primary">
+                Lưu
+              </Button>
+            </Form>
+          </Col>
+          <Col span={12} className="diary__list">
+            <div>
+              <p>Dòng thời gian của bạn</p>
+              <Space.Compact style={{ width: "100%" }}>
+                <Input placeholder="Nhập từ khóa" onChange={onChangeInput} />
+                <DatePicker onChange={onChangeDate} />
+                <Button type="primary" onClick={submitSearch}>
+                  <SearchOutlined />
+                </Button>
+              </Space.Compact>
+              <div
+                style={{
+                  marginTop: "10px",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "10px",
+                }}
+              >
+                {listDiary.map((diary) => {
+                  if (diary.description.length > 130) {
+                    diary.description =
+                      diary.description.substring(0, 130) + "...";
+                  }
+                  const dateObj = new Date(diary.createdAt);
+
+                  const formattedDate = new Intl.DateTimeFormat("vi-VN").format(
+                    dateObj
+                  );
+                  return (
+                    <Card
+                      className="card-text"
+                      {...sharedCardProps}
+                      title={formattedDate + " " + diary.title}
+                      styles={stylesCard}
+                      extra={<Button type="default">Xem</Button>}
+                      variant="borderless"
+                    >
+                      {diary.description}
+                    </Card>
+                  );
+                })}
+              </div>
+            </div>
+          </Col>
+        </Row>
+      </>
+    );
+  }
 }

@@ -9,7 +9,11 @@ export default function Header() {
   let decodedToken = token ? jwtDecode(token) : null;
   useEffect(() => {
     if (decodedToken) {
-      setUser(decodedToken.name);
+      setUser(
+        decodedToken[
+          "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name"
+        ]
+      );
     }
   }, [decodedToken]);
   let navigate = useNavigate();
