@@ -14,6 +14,26 @@ axiosApi.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+    
+    // Log request để debug
+    if (config.url?.includes('/api/Questions')) {
+      console.log("🔍 ========== REQUEST DEBUG ==========");
+      console.log("🔍 Request URL:", config.url);
+      console.log("🔍 Request method:", config.method);
+      console.log("🔍 Request params:", config.params);
+      
+      // Build full URL với params để xem
+      if (config.params) {
+        const params = new URLSearchParams();
+        Object.keys(config.params).forEach(key => {
+          params.append(key, config.params[key]);
+        });
+        const fullUrl = `${config.url}?${params.toString()}`;
+        console.log("🔍 Full URL with params:", fullUrl);
+      }
+      console.log("🔍 ====================================");
+    }
+    
     return config;
   },
   (error) => Promise.reject(error)

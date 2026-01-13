@@ -16,8 +16,7 @@ const { Sider, Content } = Layout;
 const items = [
   // Header
   {
-    key: "header",
-    disabled: true,
+    key: "/",
     style: {
       paddingBottom: "50px",
       paddingTop: "40px",
