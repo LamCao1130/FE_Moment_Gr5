@@ -17,7 +17,13 @@ export const SignalRProvider = ({ children }) => {
 
     useEffect(() => {
         const newConnection = new HubConnectionBuilder()
-            .withUrl("https://localhost:7228/chat")
+            .withUrl("https://localhost:7228/chat", {
+                accessTokenFactory: () => {
+                    // Lấy token raw từ localStorage (hoặc nơi bạn lưu token lúc đăng nhập)
+                    const token = localStorage.getItem("accessToken");
+                    return token || "";
+                }
+            })
             .withAutomaticReconnect()
             .build();
 

@@ -42,6 +42,16 @@ const apiChat = {
     getStatus: async () => {
         const response = await axiosApi.get(`/api/chat/status`);
         return response.data;
+    },
+    sendHug: async (noteId) => {
+        const response = await axiosApi.post(`/api/chat/hug`,{
+            statusId: noteId,
+        });
+        return response.data;
+    },
+    getAllStatus: async () => {
+        const response = await axiosApi.get(`/api/chat/AllStatus`);
+        return response.data;
     }
 };
 
