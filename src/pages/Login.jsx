@@ -36,6 +36,8 @@ export default function Login() {
         ];
       if (role === "customer") {
         navigate("/customer");
+      } else if (role === "listener") {
+        navigate("/listener/bookings");
       }
     } catch (err) {
       console.error("Login failed:", err);
@@ -64,6 +66,8 @@ export default function Login() {
         ];
       if (role === "customer") {
         navigate("/customer");
+      } else if (role === "listener") {
+        navigate("/listener/bookings");
       }
     } catch (err) {
       message.error("Đăng nhập thất bại");

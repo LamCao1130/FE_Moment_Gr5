@@ -56,6 +56,11 @@ const items = [
     icon: <TeamOutlined />,
     label: "Người tâm sự",
   },
+  {
+    key: "/customer/bookings",
+    icon: <SnippetsFilled />,
+    label: "Lịch hẹn",
+  },
 ];
 const MenuComponent = () => {
   const navigate = useNavigate();

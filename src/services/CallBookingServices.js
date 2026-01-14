@@ -30,6 +30,29 @@ const CallBookingServices = {
     );
     return response.data;
   },
+
+  /**
+   * Dành cho chuyên gia (listener) xem danh sách các cuộc hẹn của chính mình
+   * GET /api/CallBooking/listener/me
+   */
+  getMyListenerBookings: async () => {
+    const response = await axiosApi.get(
+      "https://localhost:7228/api/CallBooking/listener/me"
+    );
+    return response.data;
+  },
+
+  /**
+   * Listener cập nhật trạng thái một booking
+   * PATCH /api/CallBooking/{id}/status
+   */
+  updateStatus: async (id, status) => {
+    const response = await axiosApi.patch(
+      `https://localhost:7228/api/CallBooking/${id}/status`,
+      { status }
+    );
+    return response.data;
+  },
 };
 
 export default CallBookingServices;

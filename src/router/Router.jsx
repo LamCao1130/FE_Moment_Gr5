@@ -12,7 +12,9 @@ import Diary from "../pages/Diary.jsx";
 import Chat from "../pages/Chat.jsx";
 import Confidant from "../pages/Confidant.jsx";
 import TakeTest from "../pages/TakeTest.jsx";
-import {SignalRProvider} from "../context/SignalRContext.jsx";
+import MyBookings from "../pages/MyBookings.jsx";
+import ListenerProtectRouter from "./ListenerProtectRouter.jsx";
+import { SignalRProvider } from "../context/SignalRContext.jsx";
 
 export const router = createBrowserRouter([
   {
@@ -28,11 +30,11 @@ export const router = createBrowserRouter([
   {
     path: "/customer",
     element: (
-        <SignalRProvider>
-            <CustomerProtectRouter>
-                <MenuComponent />
-            </CustomerProtectRouter>
-        </SignalRProvider>
+      <SignalRProvider>
+        <CustomerProtectRouter>
+          <MenuComponent />
+        </CustomerProtectRouter>
+      </SignalRProvider>
     ),
     children: [
       { path: "", element: <Overview /> },
@@ -41,7 +43,16 @@ export const router = createBrowserRouter([
       { path: "diary", element: <Diary /> },
       { path: "chat", element: <Chat /> },
       { path: "confidant", element: <Confidant /> },
+      { path: "bookings", element: <MyBookings /> },
     ],
+  },
+  {
+    path: "/listener/bookings",
+    element: (
+      <ListenerProtectRouter>
+        <MyBookings />
+      </ListenerProtectRouter>
+    ),
   },
   {
     path: "/fail403",
