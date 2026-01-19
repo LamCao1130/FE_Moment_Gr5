@@ -23,6 +23,8 @@ import {
   UserOutlined,
   CheckCircleOutlined,
   CloseCircleOutlined,
+  PhoneOutlined,
+  StarFilled,
 } from "@ant-design/icons";
 import apiBooking from "../services/BookingServices.js";
 import { jwtDecode } from "jwt-decode";
@@ -36,6 +38,7 @@ export default function Confidant() {
   const [loading, setLoading] = useState(false);
   const [experts, setExperts] = useState([]);
   const [services, setServices] = useState([]);
+  const [allExpertServices, setAllExpertServices] = useState({}); // Lưu services của tất cả experts
   const [availableSlots, setAvailableSlots] = useState([]);
   const [myBookings, setMyBookings] = useState([]);
   const [upcomingBookings, setUpcomingBookings] = useState([]);
@@ -84,11 +87,16 @@ export default function Confidant() {
   // Load services khi chọn expert
   useEffect(() => {
     if (selectedExpert) {
-      loadExpertServices(selectedExpert);
+      // Sử dụng services đã load sẵn hoặc load mới
+      if (allExpertServices[selectedExpert]) {
+        setServices(allExpertServices[selectedExpert]);
+      } else {
+        loadExpertServices(selectedExpert);
+      }
     } else {
       setServices([]);
     }
-  }, [selectedExpert]);
+  }, [selectedExpert, allExpertServices]);
 
   // Load available slots khi chọn expert, service và date
   useEffect(() => {
@@ -103,7 +111,21 @@ export default function Confidant() {
     try {
       setLoading(true);
       const data = await apiBooking.getExperts();
-      setExperts(data.filter((expert) => expert.isActive));
+      const activeExperts = data.filter((expert) => expert.isActive);
+      setExperts(activeExperts);
+      
+      // Load services cho tất cả experts
+      const servicesMap = {};
+      for (const expert of activeExperts) {
+        try {
+          const expertServices = await apiBooking.getExpertServices(expert.id);
+          servicesMap[expert.id] = expertServices;
+        } catch (error) {
+          console.error(`Error loading services for expert ${expert.id}:`, error);
+          servicesMap[expert.id] = [];
+        }
+      }
+      setAllExpertServices(servicesMap);
     } catch (error) {
       message.error("Không thể tải danh sách chuyên gia");
     } finally {
@@ -116,6 +138,11 @@ export default function Confidant() {
       setLoading(true);
       const data = await apiBooking.getExpertServices(expertId);
       setServices(data);
+      // Cập nhật vào allExpertServices để cache
+      setAllExpertServices(prev => ({
+        ...prev,
+        [expertId]: data
+      }));
     } catch (error) {
       message.error("Không thể tải danh sách dịch vụ");
     } finally {
@@ -438,33 +465,204 @@ export default function Confidant() {
 
       <Tabs activeKey={activeTab} onChange={setActiveTab}>
         <TabPane tab="Đặt lịch mới" key="1">
-          <Card>
-            <Form
-              form={form}
-              layout="vertical"
-              onFinish={onFinish}
-              style={{ maxWidth: "600px" }}
-            >
-              <Form.Item
-                label="Chọn chuyên gia"
-                name="expertId"
-                rules={[{ required: true, message: "Vui lòng chọn chuyên gia" }]}
+          <>
+            <div style={{ marginBottom: "32px" }}>
+              <h2 style={{ fontSize: "28px", fontWeight: "bold", marginBottom: "12px", color: "#000" }}>
+                Kết nối tâm hồn
+              </h2>
+              <p style={{ fontSize: "16px", color: "#666", marginBottom: "24px" }}>
+                Đừng giữ trong lòng. Luôn có một người sẵn sàng lắng nghe bạn.
+              </p>
+            </div>
+
+            {/* Danh sách chuyên gia */}
+            {!selectedExpert ? (
+            <Spin spinning={loading}>
+              {experts.length === 0 ? (
+                <Empty description="Không có chuyên gia nào" />
+              ) : (
+                <Row gutter={[24, 24]}>
+                  {experts.map((expert) => {
+                // Lấy services của expert từ allExpertServices
+                const expertServices = allExpertServices[expert.id] || [];
+                const firstService = expertServices[0];
+                const pricePerMinute = firstService 
+                  ? Math.round(firstService.price / firstService.durationMinutes) 
+                  : 0;
+
+                return (
+                  <Col xs={24} sm={12} md={8} lg={6} key={expert.id}>
+                    <Card
+                      hoverable
+                      style={{
+                        borderRadius: "12px",
+                        backgroundColor: "#fafafa",
+                        border: "1px solid #e8e8e8",
+                        position: "relative",
+                        cursor: "pointer",
+                        height: "100%",
+                        display: "flex",
+                        flexDirection: "column",
+                      }}
+                      bodyStyle={{
+                        padding: "20px",
+                        display: "flex",
+                        flexDirection: "column",
+                        flex: 1,
+                      }}
+                      onClick={() => {
+                        setSelectedExpert(expert.id);
+                        handleExpertChange(expert.id);
+                        form.setFieldsValue({ expertId: expert.id });
+                      }}
+                    >
+                      {/* Online Status Badge */}
+                      <div
+                        style={{
+                          position: "absolute",
+                          top: "16px",
+                          right: "16px",
+                          backgroundColor: "#52c41a",
+                          color: "#fff",
+                          padding: "4px 12px",
+                          borderRadius: "12px",
+                          fontSize: "12px",
+                          fontWeight: 500,
+                        }}
+                      >
+                        Online
+                      </div>
+
+                      {/* Expert Name */}
+                      <div
+                        style={{
+                          textAlign: "center",
+                          marginTop: "8px",
+                          marginBottom: "8px",
+                        }}
+                      >
+                        <h3
+                          style={{
+                            fontSize: "20px",
+                            fontWeight: "bold",
+                            color: "#000",
+                            margin: 0,
+                          }}
+                        >
+                          {expert.name}
+                        </h3>
+                      </div>
+
+                      {/* Specialty */}
+                      <div
+                        style={{
+                          textAlign: "center",
+                          fontSize: "14px",
+                          color: "#666",
+                          marginBottom: "8px",
+                        }}
+                      >
+                        {expert.specialty || "Chuyên gia tâm lý học"}
+                      </div>
+
+                      {/* Rating and Calls */}
+                      <div
+                        style={{
+                          textAlign: "center",
+                          fontSize: "14px",
+                          color: "#666",
+                          marginBottom: "8px",
+                        }}
+                      >
+                        <StarFilled style={{ color: "#faad14", marginRight: "4px" }} />
+                        4.9 (203 cuộc gọi)
+                      </div>
+
+                      {/* Price */}
+                      <div
+                        style={{
+                          textAlign: "center",
+                          fontSize: "16px",
+                          fontWeight: "bold",
+                          color: "#000",
+                          marginBottom: "16px",
+                        }}
+                      >
+                        {pricePerMinute > 0
+                          ? `${pricePerMinute.toLocaleString("vi-VN")}đ/phút`
+                          : "Liên hệ"}
+                      </div>
+
+                      {/* Action Button */}
+                      <Button
+                        type="primary"
+                        block
+                        style={{
+                          backgroundColor: "#52c41a",
+                          borderColor: "#52c41a",
+                          borderRadius: "8px",
+                          height: "40px",
+                          fontWeight: 500,
+                          marginTop: "auto",
+                        }}
+                        icon={<PhoneOutlined />}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedExpert(expert.id);
+                          handleExpertChange(expert.id);
+                          form.setFieldsValue({ expertId: expert.id });
+                        }}
+                      >
+                        Đặt lịch
+                      </Button>
+                    </Card>
+                  </Col>
+                );
+                  })}
+                </Row>
+              )}
+            </Spin>
+          ) : (
+            <Card>
+              <Button
+                type="link"
+                onClick={() => {
+                  setSelectedExpert(null);
+                  setSelectedService(null);
+                  setSelectedDate(null);
+                  form.resetFields();
+                }}
+                style={{ marginBottom: "16px" }}
               >
-                <Select
-                  placeholder="Chọn chuyên gia"
-                  onChange={handleExpertChange}
-                  showSearch
-                  filterOption={(input, option) =>
-                    option.children.toLowerCase().indexOf(input.toLowerCase()) >= 0
-                  }
+                ← Quay lại danh sách chuyên gia
+              </Button>
+              <Form
+                form={form}
+                layout="vertical"
+                onFinish={onFinish}
+                style={{ maxWidth: "600px" }}
+              >
+                <Form.Item
+                  label="Chuyên gia đã chọn"
+                  name="expertId"
+                  rules={[{ required: true, message: "Vui lòng chọn chuyên gia" }]}
                 >
-                  {experts.map((expert) => (
-                    <Option key={expert.id} value={expert.id}>
-                      {expert.name} {expert.specialty && `- ${expert.specialty}`}
-                    </Option>
-                  ))}
-                </Select>
-              </Form.Item>
+                  <Select
+                    placeholder="Chọn chuyên gia"
+                    onChange={handleExpertChange}
+                    value={selectedExpert}
+                    showSearch
+                    filterOption={(input, option) =>
+                      option.children.toLowerCase().indexOf(input.toLowerCase()) >= 0
+                    }
+                  >
+                    {experts.map((expert) => (
+                      <Option key={expert.id} value={expert.id}>
+                        {expert.name} {expert.specialty && `- ${expert.specialty}`}
+                      </Option>
+                    ))}
+                  </Select>
+                </Form.Item>
 
               <Form.Item
                 label="Chọn dịch vụ"
@@ -539,6 +737,8 @@ export default function Confidant() {
               </Form.Item>
             </Form>
           </Card>
+          )}
+          </>
         </TabPane>
 
         <TabPane tab="Lịch của tôi" key="2">
