@@ -16,6 +16,7 @@ import {
   Empty,
   Spin,
   Input,
+  Modal,
 } from "antd";
 import {
   CalendarOutlined,
@@ -29,6 +30,12 @@ import {
 import apiBooking from "../services/BookingServices.js";
 import { jwtDecode } from "jwt-decode";
 import dayjs from "dayjs";
+import utc from "dayjs/plugin/utc";
+import timezone from "dayjs/plugin/timezone";
+
+// Extend dayjs với UTC và timezone plugins
+dayjs.extend(utc);
+dayjs.extend(timezone);
 
 const { Option } = Select;
 const { TabPane } = Tabs;
@@ -49,6 +56,8 @@ export default function Confidant() {
   const [selectedService, setSelectedService] = useState(null);
   const [selectedDate, setSelectedDate] = useState(null);
   const [activeTab, setActiveTab] = useState("1");
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalExpert, setModalExpert] = useState(null);
 
   const customerId = React.useMemo(() => {
     try {
@@ -170,9 +179,12 @@ export default function Confidant() {
     try {
       setLoading(true);
       const data = await apiBooking.getCustomerBookings(customerId);
-      setMyBookings(data);
+      console.log("Loaded bookings:", data);
+      setMyBookings(data || []);
     } catch (error) {
+      console.error("Error loading bookings:", error);
       message.error("Không thể tải danh sách lịch hẹn");
+      setMyBookings([]);
     } finally {
       setLoading(false);
     }
@@ -182,9 +194,11 @@ export default function Confidant() {
     if (!customerId) return;
     try {
       const data = await apiBooking.getUpcomingBookings(customerId);
-      setUpcomingBookings(data);
+      console.log("Loaded upcoming bookings:", data);
+      setUpcomingBookings(data || []);
     } catch (error) {
       console.error("Error loading upcoming bookings:", error);
+      setUpcomingBookings([]);
     }
   };
 
@@ -205,9 +219,12 @@ export default function Confidant() {
     try {
       setLoading(true);
       const data = await apiBooking.getMyExpertBookings();
-      setExpertBookings(data);
+      console.log("Loaded expert bookings:", data);
+      setExpertBookings(data || []);
     } catch (error) {
+      console.error("Error loading expert bookings:", error);
       message.error("Không thể tải danh sách lịch hẹn của chuyên gia");
+      setExpertBookings([]);
     } finally {
       setLoading(false);
     }
@@ -217,8 +234,9 @@ export default function Confidant() {
     try {
       setLoading(true);
       await apiBooking.confirmBooking(bookingId);
-      message.success("Đã xác nhận lịch hẹn");
-      loadExpertBookings();
+      message.success("Đã xác nhận lịch hẹn. Link họp đã được tạo.");
+      // Reload để lấy meeting link
+      await loadExpertBookings();
     } catch (error) {
       message.error("Không thể xác nhận lịch hẹn");
     } finally {
@@ -261,6 +279,15 @@ export default function Confidant() {
     form.setFieldsValue({ timeSlot });
   };
 
+  const handleModalCancel = () => {
+    setIsModalOpen(false);
+    setModalExpert(null);
+    setSelectedExpert(null);
+    setSelectedService(null);
+    setSelectedDate(null);
+    form.resetFields();
+  };
+
   const onFinish = async (values) => {
     if (!customerId) {
       message.error("Vui lòng đăng nhập");
@@ -275,22 +302,28 @@ export default function Confidant() {
         return;
       }
 
-      const startTime = dayjs(values.date)
+      // Tạo startTime từ date và timeSlot (local time)
+      // values.date là dayjs object từ DatePicker
+      const localStartTime = dayjs(values.date)
         .hour(parseInt(values.timeSlot.split(":")[0]))
         .minute(parseInt(values.timeSlot.split(":")[1]))
-        .second(0);
+        .second(0)
+        .millisecond(0);
 
-      const endTime = startTime.add(selectedServiceData.durationMinutes, "minute");
+      const localEndTime = localStartTime.add(selectedServiceData.durationMinutes, "minute");
 
+      // Convert to UTC for backend (backend sẽ lưu UTC)
+      // Sử dụng toISOString() sẽ tự động convert sang UTC
       const bookingData = {
         customerId: parseInt(customerId),
         expertId: values.expertId,
         serviceId: values.serviceId,
-        startTime: startTime.toISOString(),
-        endTime: endTime.toISOString(),
+        startTime: localStartTime.toISOString(),
+        endTime: localEndTime.toISOString(),
         notes: values.notes || "",
       };
 
+      console.log("Booking data:", bookingData);
       await apiBooking.createBooking(bookingData);
       message.success("Đặt lịch thành công! Chờ chuyên gia xác nhận.");
       form.resetFields();
@@ -298,6 +331,8 @@ export default function Confidant() {
       setSelectedService(null);
       setSelectedDate(null);
       setAvailableSlots([]);
+      setIsModalOpen(false);
+      setModalExpert(null);
       
       // Reload bookings if on bookings tab
       if (activeTab === "2") {
@@ -305,8 +340,10 @@ export default function Confidant() {
         loadUpcomingBookings();
       }
     } catch (error) {
+      console.error("Error creating booking:", error);
+      console.error("Error response:", error.response?.data);
       message.error(
-        error.response?.data?.message || "Đặt lịch thất bại. Vui lòng thử lại."
+        error.response?.data?.message || error.message || "Đặt lịch thất bại. Vui lòng thử lại."
       );
     } finally {
       setLoading(false);
@@ -338,23 +375,58 @@ export default function Confidant() {
     {
       title: "Thời gian",
       key: "time",
-      render: (_, record) => (
-        <Space direction="vertical" size="small">
-          <div>
-            <CalendarOutlined /> {dayjs(record.startTime).format("DD/MM/YYYY")}
-          </div>
-          <div>
-            <ClockCircleOutlined /> {dayjs(record.startTime).format("HH:mm")} -{" "}
-            {dayjs(record.endTime).format("HH:mm")}
-          </div>
-        </Space>
-      ),
+      render: (_, record) => {
+        try {
+          // Convert UTC từ backend về local time để hiển thị
+          // dayjs tự động parse ISO string và convert timezone
+          const startTime = dayjs(record.startTime);
+          const endTime = dayjs(record.endTime);
+          
+          if (!startTime.isValid() || !endTime.isValid()) {
+            return <span>Invalid date</span>;
+          }
+          
+          return (
+            <Space direction="vertical" size="small">
+              <div>
+                <CalendarOutlined /> {startTime.format("DD/MM/YYYY")}
+              </div>
+              <div>
+                <ClockCircleOutlined /> {startTime.format("HH:mm")} -{" "}
+                {endTime.format("HH:mm")}
+              </div>
+            </Space>
+          );
+        } catch (error) {
+          console.error("Error formatting time:", error, record);
+          return <span>-</span>;
+        }
+      },
     },
     {
       title: "Trạng thái",
       dataIndex: "status",
       key: "status",
       render: (status) => getStatusTag(status),
+    },
+    {
+      title: "Link họp",
+      key: "meetingLink",
+      render: (_, record) => {
+        if (record.status === "confirmed" && record.meetingUrl) {
+          return (
+            <Button
+              type="link"
+              href={record.meetingUrl}
+              target="_blank"
+              style={{ color: "#52c41a", padding: 0 }}
+            >
+              Tham gia cuộc họp
+            </Button>
+          );
+        }
+        return <span>-</span>;
+      },
     },
     {
       title: "Ghi chú",
@@ -379,23 +451,58 @@ export default function Confidant() {
     {
       title: "Thời gian",
       key: "time",
-      render: (_, record) => (
-        <Space direction="vertical" size="small">
-          <div>
-            <CalendarOutlined /> {dayjs(record.startTime).format("DD/MM/YYYY")}
-          </div>
-          <div>
-            <ClockCircleOutlined /> {dayjs(record.startTime).format("HH:mm")} -{" "}
-            {dayjs(record.endTime).format("HH:mm")}
-          </div>
-        </Space>
-      ),
+      render: (_, record) => {
+        try {
+          // Convert UTC từ backend về local time để hiển thị
+          // dayjs tự động parse ISO string và convert timezone
+          const startTime = dayjs(record.startTime);
+          const endTime = dayjs(record.endTime);
+          
+          if (!startTime.isValid() || !endTime.isValid()) {
+            return <span>Invalid date</span>;
+          }
+          
+          return (
+            <Space direction="vertical" size="small">
+              <div>
+                <CalendarOutlined /> {startTime.format("DD/MM/YYYY")}
+              </div>
+              <div>
+                <ClockCircleOutlined /> {startTime.format("HH:mm")} -{" "}
+                {endTime.format("HH:mm")}
+              </div>
+            </Space>
+          );
+        } catch (error) {
+          console.error("Error formatting time:", error, record);
+          return <span>-</span>;
+        }
+      },
     },
     {
       title: "Trạng thái",
       dataIndex: "status",
       key: "status",
       render: (status) => getStatusTag(status),
+    },
+    {
+      title: "Link họp",
+      key: "meetingLink",
+      render: (_, record) => {
+        if (record.status === "confirmed" && record.meetingUrl) {
+          return (
+            <Button
+              type="link"
+              href={record.meetingUrl}
+              target="_blank"
+              style={{ color: "#52c41a", padding: 0 }}
+            >
+              Tham gia cuộc họp
+            </Button>
+          );
+        }
+        return <span>-</span>;
+      },
     },
     {
       title: "Ghi chú",
@@ -415,6 +522,10 @@ export default function Confidant() {
                 icon={<CheckCircleOutlined />}
                 onClick={() => handleConfirmBooking(record.id)}
                 size="small"
+                style={{
+                  backgroundColor: "#52c41a",
+                  borderColor: "#52c41a",
+                }}
               >
                 Xác nhận
               </Button>
@@ -476,19 +587,18 @@ export default function Confidant() {
             </div>
 
             {/* Danh sách chuyên gia */}
-            {!selectedExpert ? (
             <Spin spinning={loading}>
               {experts.length === 0 ? (
                 <Empty description="Không có chuyên gia nào" />
               ) : (
                 <Row gutter={[24, 24]}>
                   {experts.map((expert) => {
-                // Lấy services của expert từ allExpertServices
-                const expertServices = allExpertServices[expert.id] || [];
-                const firstService = expertServices[0];
-                const pricePerMinute = firstService 
-                  ? Math.round(firstService.price / firstService.durationMinutes) 
-                  : 0;
+                    // Lấy services của expert từ allExpertServices
+                    const expertServices = allExpertServices[expert.id] || [];
+                    const firstService = expertServices[0];
+                    const pricePerMinute = firstService 
+                      ? Math.round(firstService.price / firstService.durationMinutes) 
+                      : 0;
 
                 return (
                   <Col xs={24} sm={12} md={8} lg={6} key={expert.id}>
@@ -509,11 +619,6 @@ export default function Confidant() {
                         display: "flex",
                         flexDirection: "column",
                         flex: 1,
-                      }}
-                      onClick={() => {
-                        setSelectedExpert(expert.id);
-                        handleExpertChange(expert.id);
-                        form.setFieldsValue({ expertId: expert.id });
                       }}
                     >
                       {/* Online Status Badge */}
@@ -608,9 +713,16 @@ export default function Confidant() {
                         icon={<PhoneOutlined />}
                         onClick={(e) => {
                           e.stopPropagation();
+                          setModalExpert(expert);
                           setSelectedExpert(expert.id);
-                          handleExpertChange(expert.id);
+                          // Load services cho expert này
+                          if (allExpertServices[expert.id]) {
+                            setServices(allExpertServices[expert.id]);
+                          } else {
+                            loadExpertServices(expert.id);
+                          }
                           form.setFieldsValue({ expertId: expert.id });
+                          setIsModalOpen(true);
                         }}
                       >
                         Đặt lịch
@@ -622,122 +734,6 @@ export default function Confidant() {
                 </Row>
               )}
             </Spin>
-          ) : (
-            <Card>
-              <Button
-                type="link"
-                onClick={() => {
-                  setSelectedExpert(null);
-                  setSelectedService(null);
-                  setSelectedDate(null);
-                  form.resetFields();
-                }}
-                style={{ marginBottom: "16px" }}
-              >
-                ← Quay lại danh sách chuyên gia
-              </Button>
-              <Form
-                form={form}
-                layout="vertical"
-                onFinish={onFinish}
-                style={{ maxWidth: "600px" }}
-              >
-                <Form.Item
-                  label="Chuyên gia đã chọn"
-                  name="expertId"
-                  rules={[{ required: true, message: "Vui lòng chọn chuyên gia" }]}
-                >
-                  <Select
-                    placeholder="Chọn chuyên gia"
-                    onChange={handleExpertChange}
-                    value={selectedExpert}
-                    showSearch
-                    filterOption={(input, option) =>
-                      option.children.toLowerCase().indexOf(input.toLowerCase()) >= 0
-                    }
-                  >
-                    {experts.map((expert) => (
-                      <Option key={expert.id} value={expert.id}>
-                        {expert.name} {expert.specialty && `- ${expert.specialty}`}
-                      </Option>
-                    ))}
-                  </Select>
-                </Form.Item>
-
-              <Form.Item
-                label="Chọn dịch vụ"
-                name="serviceId"
-                rules={[{ required: true, message: "Vui lòng chọn dịch vụ" }]}
-              >
-                <Select
-                  placeholder="Chọn dịch vụ"
-                  onChange={handleServiceChange}
-                  disabled={!selectedExpert}
-                >
-                  {services.map((service) => (
-                    <Option key={service.id} value={service.id}>
-                      {service.name} - {service.durationMinutes} phút -{" "}
-                      {service.price.toLocaleString("vi-VN")} VNĐ
-                    </Option>
-                  ))}
-                </Select>
-              </Form.Item>
-
-              <Form.Item
-                label="Chọn ngày"
-                name="date"
-                rules={[{ required: true, message: "Vui lòng chọn ngày" }]}
-              >
-                <DatePicker
-                  style={{ width: "100%" }}
-                  format="DD/MM/YYYY"
-                  disabledDate={(current) => current && current < dayjs().startOf("day")}
-                  onChange={handleDateChange}
-                  disabled={!selectedService}
-                />
-              </Form.Item>
-
-              <Form.Item
-                label="Chọn khung giờ"
-                name="timeSlot"
-                rules={[{ required: true, message: "Vui lòng chọn khung giờ" }]}
-              >
-                <Select
-                  placeholder="Chọn khung giờ"
-                  disabled={!selectedDate}
-                  onChange={handleTimeSlotSelect}
-                >
-                  {availableSlots.length > 0 ? (
-                    availableSlots.map((slot) => (
-                      <Option key={slot} value={slot}>
-                        {slot}
-                      </Option>
-                    ))
-                  ) : selectedDate ? (
-                    allTimeSlots.map((slot) => (
-                      <Option key={slot} value={slot}>
-                        {slot}
-                      </Option>
-                    ))
-                  ) : null}
-                </Select>
-              </Form.Item>
-
-              <Form.Item label="Ghi chú" name="notes">
-                <Input.TextArea
-                  rows={3}
-                  placeholder="Thêm ghi chú (tùy chọn)"
-                />
-              </Form.Item>
-
-              <Form.Item>
-                <Button type="primary" htmlType="submit" loading={loading} block>
-                  Đặt lịch
-                </Button>
-              </Form.Item>
-            </Form>
-          </Card>
-          )}
           </>
         </TabPane>
 
@@ -796,6 +792,167 @@ export default function Confidant() {
           </TabPane>
         )}
       </Tabs>
+
+      {/* Modal đặt lịch */}
+      <Modal
+        title={
+          <div style={{ color: "#fff", fontSize: "20px", fontWeight: "bold" }}>
+            Đặt lịch hẹn
+          </div>
+        }
+        open={isModalOpen}
+        onCancel={handleModalCancel}
+        footer={null}
+        width={600}
+        style={{
+          top: 50,
+        }}
+        styles={{
+          content: {
+            backgroundColor: "#f6ffed",
+            borderRadius: "12px",
+          },
+          header: {
+            backgroundColor: "#52c41a",
+            borderRadius: "12px 12px 0 0",
+            padding: "16px 24px",
+            borderBottom: "none",
+          },
+        }}
+      >
+        <Form
+          form={form}
+          layout="vertical"
+          onFinish={onFinish}
+          style={{ marginTop: "24px" }}
+        >
+          <Form.Item
+            label={
+              <span style={{ color: "#1890ff", fontWeight: 500 }}>
+                Chuyên gia đã chọn
+              </span>
+            }
+            name="expertId"
+            rules={[{ required: true, message: "Vui lòng chọn chuyên gia" }]}
+          >
+            <Input
+              value={modalExpert ? `${modalExpert.name}${modalExpert.specialty ? ` - ${modalExpert.specialty}` : ""}` : ""}
+              disabled
+              style={{
+                backgroundColor: "#fff",
+                color: "#000",
+                cursor: "not-allowed",
+              }}
+            />
+          </Form.Item>
+
+          <Form.Item
+            label={
+              <span style={{ color: "#52c41a", fontWeight: 500 }}>
+                Chọn dịch vụ
+              </span>
+            }
+            name="serviceId"
+            rules={[{ required: true, message: "Vui lòng chọn dịch vụ" }]}
+          >
+            <Select
+              placeholder="Chọn dịch vụ"
+              onChange={handleServiceChange}
+              disabled={!selectedExpert}
+              style={{ width: "100%" }}
+            >
+              {services.map((service) => (
+                <Option key={service.id} value={service.id}>
+                  {service.name} - {service.durationMinutes} phút -{" "}
+                  {service.price.toLocaleString("vi-VN")} VNĐ
+                </Option>
+              ))}
+            </Select>
+          </Form.Item>
+
+          <Form.Item
+            label={
+              <span style={{ color: "#52c41a", fontWeight: 500 }}>
+                Chọn ngày
+              </span>
+            }
+            name="date"
+            rules={[{ required: true, message: "Vui lòng chọn ngày" }]}
+          >
+            <DatePicker
+              style={{ width: "100%" }}
+              format="DD/MM/YYYY"
+              disabledDate={(current) => current && current < dayjs().startOf("day")}
+              onChange={handleDateChange}
+              disabled={!selectedService}
+            />
+          </Form.Item>
+
+          <Form.Item
+            label={
+              <span style={{ color: "#52c41a", fontWeight: 500 }}>
+                Chọn khung giờ
+              </span>
+            }
+            name="timeSlot"
+            rules={[{ required: true, message: "Vui lòng chọn khung giờ" }]}
+          >
+            <Select
+              placeholder="Chọn khung giờ"
+              disabled={!selectedDate || !selectedService}
+              onChange={handleTimeSlotSelect}
+              style={{ width: "100%" }}
+            >
+              {availableSlots.length > 0 ? (
+                availableSlots.map((slot) => (
+                  <Option key={slot} value={slot}>
+                    {slot}
+                  </Option>
+                ))
+              ) : selectedDate ? (
+                allTimeSlots.map((slot) => (
+                  <Option key={slot} value={slot}>
+                    {slot}
+                  </Option>
+                ))
+              ) : null}
+            </Select>
+          </Form.Item>
+
+          <Form.Item
+            label={
+              <span style={{ color: "#52c41a", fontWeight: 500 }}>
+                Ghi chú
+              </span>
+            }
+            name="notes"
+          >
+            <Input.TextArea
+              rows={3}
+              placeholder="Thêm ghi chú (tùy chọn)"
+            />
+          </Form.Item>
+
+          <Form.Item style={{ marginBottom: 0, marginTop: "24px" }}>
+            <Space style={{ width: "100%", justifyContent: "flex-end" }}>
+              <Button onClick={handleModalCancel}>
+                Hủy
+              </Button>
+              <Button
+                type="primary"
+                htmlType="submit"
+                loading={loading}
+                style={{
+                  backgroundColor: "#52c41a",
+                  borderColor: "#52c41a",
+                }}
+              >
+                Xác nhận đặt lịch
+              </Button>
+            </Space>
+          </Form.Item>
+        </Form>
+      </Modal>
     </div>
   );
 }
