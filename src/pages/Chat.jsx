@@ -4,6 +4,27 @@ import apiChat from "../services/ChatServices.js";
 import {formatTime, getUserFromToken} from "../utils/utils.js";
 import chatServices from "../services/ChatServices.js";
 import {useSignalR} from "../context/SignalRContext.jsx";
+import CommunityItem from "../components/CommunityItem.jsx";
+
+import { ToastContainer, toast } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
+
+const HugNotification = ({ message }) => (
+    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div style={{
+            width: '40px', height: '40px',
+            borderRadius: '50%', background: '#ffe4e6',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontSize: '20px'
+        }}>
+            🤗
+        </div>
+        <div>
+            <h4 style={{ margin: 0, fontSize: '0.9rem', color: '#333' }}>Thông báo mới</h4>
+            <p style={{ margin: 0, fontSize: '0.85rem', color: '#666' }}>{message}</p>
+        </div>
+    </div>
+);
 
 const RoomList = ({onSelectRoom, activeRoomId}) => {
     const [rooms, setRooms] = useState([]);
@@ -39,8 +60,9 @@ const RoomList = ({onSelectRoom, activeRoomId}) => {
                         alt="User"
                     />
                     <div className="chat-info">
-                        <h4>User {room.userReceiveId || room.customerReceiveId || "Unknown"}</h4>
+                        <h4>{room.displayName ?? "Người dùng không xác định"}</h4>
                         <p>{room.lastMessage || "Bắt đầu cuộc trò chuyện"}</p>
+                        {room.status != null && <div className="friend-status-bubble">{room.status}</div>}
                     </div>
                     <span className="time">
                         {room.lastTime ? new Date(room.lastTime).toLocaleTimeString([], {
@@ -70,7 +92,6 @@ const ChatWindow = ({room}) => {
         const joinChatRoom = async () => {
             if (connection && connection.state === "Connected") {
                 try {
-                    console.log("Đang Join Room:", room.roomId);
                     await connection.invoke("JoinRoom", room.roomId.toString());
                 } catch (err) {
                     console.error("Lỗi Join Room:", err);
@@ -150,7 +171,7 @@ const ChatWindow = ({room}) => {
                         alt="Avatar"
                     />
                     <div>
-                        {/*<h3 id="chatWithName">User {room.userReceiveId || "Unknown"}</h3>*/}
+                        <h3 id="chatWithName">User {room.userReceiveId || "Unknown"}</h3>
                         <span className="active-status">Đang hoạt động</span>
                     </div>
                 </div>
@@ -194,22 +215,119 @@ export default function Chat() {
     const [selectedRoom, setSelectedRoom] = useState(null);
     const [activeTab, setActiveTab] = useState('friends'); // 'friends' | 'community'
 
+    const [myStatus, setMyStatus] = useState("");
+    const [isEditingStatus, setIsEditingStatus] = useState(false);
+
+    const { connection } = useSignalR();
+
+    useEffect(() => {
+        // if (!connection) return;
+
+        if (connection) {
+        connection.on("ReceiveHugNotification", (message) => {
+            const audio = new Audio('/sounds/pop.mp3');
+            audio.play().catch(() => {});
+
+            toast(<HugNotification message={message} />, {
+                position: "bottom-left",
+                autoClose: 4000,
+                hideProgressBar: true,
+                closeOnClick: true,
+                pauseOnHover: true,
+                draggable: true,
+                progress: undefined,
+                style: { borderRadius: '12px', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }
+            });
+        });
+
+        }
+
+        return () => {
+            if (connection) {
+                connection.off("ReceiveHugNotification");
+            }
+        };
+    }, [connection]);
+
+    const [communityNotes, setCommunityNotes] = useState([]);
+
+    useEffect(() => {
+        const fetchStatus = async () => {
+            try {
+                const data = await chatServices.getStatus();
+                if (data && data.status) {
+                    setMyStatus(data.status);
+                }
+            } catch (error) {
+                console.error("Lỗi lấy status:", error);
+            }
+        };
+
+        const fetchAllStatus = async () => {
+            try {
+                const data = await chatServices.getAllStatus();
+                if (data) {
+                    setCommunityNotes(data);
+                }
+            } catch (error) {
+                console.log(error);
+            }
+        }
+        fetchAllStatus();
+        fetchStatus();
+    }, []);
+
+    const handleSaveStatus = () => {
+        chatServices.updateStatus(myStatus.trim());
+        setIsEditingStatus(false);
+    };
+
+    const handleKeyDownStatus = (e) => {
+        if (e.key === 'Enter') {
+            handleSaveStatus();
+        }
+    };
+
     return (
         <div className="chat-layout">
+            <ToastContainer/>
             <section className="chat-sidebar-panel">
-                <div className="my-status-box">
+                <div
+                    className={`my-status-box ${isEditingStatus ? 'editing' : ''}`}
+                    onClick={() => !isEditingStatus && setIsEditingStatus(true)}
+                >
                     <div className="avatar-wrap">
-                        <img
-                            src="/user.png"
-                            alt="Me"
-                        />
+                        <img src="/user.png" alt="Me" />
                         <div className="online-dot"></div>
                     </div>
                     <div className="status-content">
                         <span className="status-label">Suy nghĩ của bạn:</span>
-                        <p className="status-text">Đang cảm thấy hơi buồn... 🌧️</p>
+
+                        {isEditingStatus ? (
+                            <input
+                                type="text"
+                                className="status-input-edit"
+                                value={myStatus}
+                                onChange={(e) => setMyStatus(e.target.value)}
+                                onBlur={handleSaveStatus}
+                                onKeyDown={handleKeyDownStatus}
+                                autoFocus
+                                maxLength={60}
+                            />
+                        ) : (
+                            <div>
+                            <p className="status-text">{myStatus || "Đang cảm thấy hơi buồn... 🌧️"}</p>
+                        <div className="btn-hug" style={{
+                            width: "35%",
+                        }}>
+                            🤗
+                        <span className="count">{myStatus.hugCount > 0 ? myStatus.hugCount : 0}</span>
+                        </div>
+                            </div>
+                        )}
                     </div>
-                    <i className="ri-edit-2-line edit-icon"></i>
+
+                    <i className={`edit-icon ${isEditingStatus ? 'ri-save-3-line' : 'ri-edit-2-line'}`}></i>
                 </div>
 
                 <div className="switch-tabs">
@@ -234,14 +352,20 @@ export default function Chat() {
                     />
                 ) : (
                     <div id="list-community" className="chat-list">
-                        <div className="community-note-card">
-                            <div className="note-header">
-                                <span className="anon-name">Người lạ #201</span>
-                                <span className="time-ago">5p trước</span>
-                            </div>
-                            <p className="note-text">"Hôm nay mình trượt phỏng vấn lần thứ 3 rồi..."</p>
-                            <button className="btn-hug">🤗 Gửi cái ôm</button>
-                        </div>
+
+                        {communityNotes.length === 0 && (
+                            <p style={{padding: 20, color: '#999', textAlign: 'center'}}>
+                                Chưa có chia sẻ nào.
+                            </p>
+                        )}
+
+                        {communityNotes.map((note) => (
+                            <CommunityItem
+                                key={note.id}
+                                note={note}
+                            />
+                        ))}
+
                     </div>
                 )}
             </section>
