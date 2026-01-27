@@ -94,9 +94,6 @@ export default function Login() {
                 onError={handleGoogleFailure}
                 useOneTap
               />
-              <Button>
-                <FaFacebook />
-              </Button>
             </div>
           </div>
           <div className="login__side__right">
