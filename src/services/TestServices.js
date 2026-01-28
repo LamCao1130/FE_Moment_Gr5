@@ -4,7 +4,7 @@ const questionService = {
   getAllQuestionsByTypeAndTestId: async (type, testId) => {
     try {
       const response = await axiosApi.post(
-        "https://localhost:7228/api/questions/get-all-by-type",
+        "/api/questions/get-all-by-type",
         {
           TestId: testId,
           Type: type,
@@ -18,7 +18,7 @@ const questionService = {
   getAllQuestionsByTestId: async (testId) => {
     try {
       const response = await axiosApi.post(
-        "https://localhost:7228/api/questions/get-all",
+        "/api/questions/get-all",
         {
           TestId: testId,
         },
@@ -31,7 +31,7 @@ const questionService = {
   checkPoint: async (info) => {
     try {
       const response = await axiosApi.post(
-        "https://localhost:7228/api/questions/check-point",
+        "/api/questions/check-point",
         Object.values(info),
       );
       return response;

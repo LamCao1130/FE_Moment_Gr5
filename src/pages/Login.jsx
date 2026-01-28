@@ -20,7 +20,7 @@ export default function Login() {
       const username = usernameRef.current.value;
       const password = passwordRef.current.value;
 
-      const res = await axiosApi.post("https://localhost:7228/api/Auth/login", {
+      const res = await axiosApi.post("/api/Auth/login", {
         Email: username,
         Password: password,
       });
@@ -47,7 +47,7 @@ export default function Login() {
   const handleGoogleSuccess = async (response) => {
     try {
       const res = await axiosApi.post(
-        "https://localhost:7228/api/Auth/verify-google-id-token",
+        "/api/Auth/verify-google-id-token",
         {
           credential: response.credential,
         }

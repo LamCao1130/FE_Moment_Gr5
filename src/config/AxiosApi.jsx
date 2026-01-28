@@ -4,7 +4,9 @@ import { useNavigate } from "react-router";
 const getToken = () => localStorage.getItem("accessToken");
 const getRefreshToken = () => localStorage.getItem("refreshToken");
 
-const axiosApi = axios.create({});
+const axiosApi = axios.create({
+    baseURL: import.meta.env.VITE_API_BASE_URL,
+});
 
 const refreshApi = axios.create({});
 
@@ -39,7 +41,7 @@ axiosApi.interceptors.response.use(
       try {
         // Gửi refresh token lên BE
         const res = await refreshApi.post(
-          "https://localhost:7228/api/Auth/refresh",
+          "/api/Auth/refresh",
           { RefreshToken: refreshToken }
         );
 

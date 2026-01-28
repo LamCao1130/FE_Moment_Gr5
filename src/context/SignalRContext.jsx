@@ -10,6 +10,7 @@ export const SignalRProvider = ({ children }) => {
     const [currentRoomId, setCurrentRoomId] = useState(null);
 
     const currentRoomIdRef = useRef(null);
+    const SIGNALR_URL = `${import.meta.env.VITE_API_BASE_URL}/chat`;
 
     useEffect(() => {
         currentRoomIdRef.current = currentRoomId;
@@ -17,7 +18,7 @@ export const SignalRProvider = ({ children }) => {
 
     useEffect(() => {
         const newConnection = new HubConnectionBuilder()
-            .withUrl("https://localhost:7228/chat", {
+            .withUrl(SIGNALR_URL, {
                 accessTokenFactory: () => {
                     // Lấy token raw từ localStorage (hoặc nơi bạn lưu token lúc đăng nhập)
                     const token = localStorage.getItem("accessToken");
