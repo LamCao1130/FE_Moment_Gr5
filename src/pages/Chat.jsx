@@ -5,7 +5,6 @@ import {formatTime, getUserFromToken} from "../utils/utils.js";
 import chatServices from "../services/ChatServices.js";
 import {useSignalR} from "../context/SignalRContext.jsx";
 import CommunityItem from "../components/CommunityItem.jsx";
-import logoImg from '../img/User-icon-Graphics-70077892-1.jpg';
 
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -57,7 +56,7 @@ const RoomList = ({onSelectRoom, activeRoomId}) => {
                     onClick={() => onSelectRoom(room)}
                 >
                     <img
-                        src={logoImg}
+                        src="/user.png"
                         alt="User"
                     />
                     <div className="chat-info">
@@ -168,7 +167,7 @@ const ChatWindow = ({room}) => {
             <div className="chat-header">
                 <div className="header-user">
                     <img
-                        src={logoImg}
+                        src="/user.png"
                         alt="Avatar"
                     />
                     <div>
@@ -298,7 +297,7 @@ export default function Chat() {
                     onClick={() => !isEditingStatus && setIsEditingStatus(true)}
                 >
                     <div className="avatar-wrap">
-                        <img src={logoImg} alt="Me" />
+                        <img src="/user.png" alt="Me" />
                         <div className="online-dot"></div>
                     </div>
                     <div className="status-content">

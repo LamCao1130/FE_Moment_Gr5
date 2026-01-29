@@ -2,7 +2,6 @@ import { useNavigate } from "react-router-dom";
 import { jwtDecode } from "jwt-decode";
 import { useEffect, useState } from "react";
 import { UserOutlined } from "@ant-design/icons";
-import logoImg from '../img/logoMoment1.png';
 
 export default function Header() {
   let [user, setUser] = useState(null);
@@ -22,7 +21,7 @@ export default function Header() {
     <header className="header">
       <div className="logo">
         <img
-          src={logoImg}
+          src={"../src/img/logoMoment1.png"}
           alt="TheMoment Logo"
           style={{ width: "100px" }}
         />

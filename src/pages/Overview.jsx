@@ -4,12 +4,6 @@ import { jwtDecode } from "jwt-decode";
 import { Button, Col, Modal, Row } from "antd";
 import "../styles/overview.css";
 import { useNavigate } from "react-router-dom";
-import smileImg from '../img/smile.png';
-import thinkingImg from '../img/thinking.png';
-import emojiImg from '../img/emoji.png';
-import frustratedImg from '../img/frustrated.png';
-import thienImg from '../img/thien.jpg';
-import noteImg from '../img/notebook.jpg';
 
 export default function Overview() {
   const token = localStorage.getItem("accessToken");
@@ -61,21 +55,21 @@ export default function Overview() {
         <Row gutter={[36, 18]} style={{ marginTop: 40 }}>
           <Col span={5} onClick={() => handleOpenSugget(1)}>
             <div className="mood-box">
-              <img src={smileImg} style={{ width: "60%" }} />
+              <img src="../../src/img/smile.png" style={{ width: "60%" }} />
               <h4>Vui vẻ</h4>
             </div>
           </Col>
 
           <Col span={5} onClick={() => handleOpenSugget(2)}>
             <div className="mood-box">
-              <img src={thinkingImg} style={{ width: "60%" }} />
+              <img src="../../src/img/thinking.png" style={{ width: "60%" }} />
               <h4>Lo lắng</h4>
             </div>
           </Col>
 
           <Col span={5} onClick={() => handleOpenSugget(3)}>
             <div className="mood-box">
-              <img src={emojiImg} style={{ width: "60%" }} />
+              <img src="../../src/img/emoji.png" style={{ width: "60%" }} />
               <h4>Buồn bã</h4>
             </div>
           </Col>
@@ -83,7 +77,7 @@ export default function Overview() {
           <Col span={5} onClick={() => handleOpenSugget(4)}>
             <div className="mood-box">
               <img
-                src={frustratedImg}
+                src="../../src/img/frustrated.png"
                 style={{ width: "60%" }}
               />
               <h4>Mệt mỏi</h4>
@@ -109,7 +103,7 @@ export default function Overview() {
               setIsOpenThien(true);
             }}
           >
-            <img src={thienImg} alt="" />
+            <img src="../../src/img/thien.jpg" alt="" />
             <div
               style={{
                 display: "flex",
@@ -129,7 +123,7 @@ export default function Overview() {
           >
             <div className="suggest-card">
               <div className="icon-box">
-                <img src={noteImg} alt="Viết nhật ký" />
+                <img src="../../src/img/notebook.jpg" alt="Viết nhật ký" />
               </div>
 
               <h4 className="title">Viết Nhật ký</h4>
