@@ -13,7 +13,7 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Layout } from "antd";
 import { DownOutlined } from "@ant-design/icons";
 import { Dropdown, Space, Image } from "antd";
-import userImg from "../img/User-icon-Graphics-70077892-1.jpg";
+import userImg from '../img/User-icon-Graphics-70077892-1.jpg';
 
 const { Sider, Content } = Layout;
 
@@ -133,7 +133,7 @@ const MenuComponent = () => {
                       }}
                     >
                       {userImg === null ? (
-                        <Image
+                        <img
                           style={{
                             overflow: "hidden",
                           }}
@@ -144,7 +144,7 @@ const MenuComponent = () => {
                           preview={{ open: false }}
                         />
                       ) : (
-                        <Image
+                        <img
                           alt="basic"
                           src="https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png"
                           preview={{ open: false }}
