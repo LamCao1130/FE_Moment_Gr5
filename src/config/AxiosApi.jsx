@@ -8,7 +8,9 @@ const axiosApi = axios.create({
     baseURL: import.meta.env.VITE_API_BASE_URL,
 });
 
-const refreshApi = axios.create({});
+const refreshApi = axios.create({
+    baseURL: import.meta.env.VITE_API_BASE_URL,
+});
 
 axiosApi.interceptors.request.use(
   (config) => {

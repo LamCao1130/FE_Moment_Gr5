@@ -8,6 +8,7 @@ import { message } from "antd";
 import axiosApi from "../config/AxiosApi";
 import { jwtDecode } from "jwt-decode";
 import { useNavigate } from "react-router-dom";
+import logoImg from '../img/logoMoment1.png';
 
 export default function Login() {
   const usernameRef = useRef();
@@ -98,7 +99,7 @@ export default function Login() {
           </div>
           <div className="login__side__right">
             <img
-              src={"../src/img/logoMoment1.png"}
+              src={logoImg}
               alt="TheMoment Logo"
               style={{ width: "70%" }}
             />
