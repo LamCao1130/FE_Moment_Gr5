@@ -14,6 +14,7 @@ import { Layout } from "antd";
 import { DownOutlined } from "@ant-design/icons";
 import { Dropdown, Space, Image } from "antd";
 import userAva from '../img/User-icon-Graphics-70077892-1.jpg';
+import UserServices from "../services/UserServices.js";
 
 const { Sider, Content } = Layout;
 
@@ -82,10 +83,17 @@ const MenuComponent = () => {
     {
       key: "logout",
       label: "Đăng xuất",
-      onClick: () => {
-        localStorage.removeItem("token");
-        navigate("/login");
-      },
+      onClick: async () => {
+          try {
+              const refreshToken = localStorage.getItem("refreshToken");
+              await UserServices.logOut(refreshToken);
+          } catch (error) {
+              console.log(error);
+          } finally {
+              localStorage.clear();
+              navigate("/login");
+          }
+      }
     },
   ];
 

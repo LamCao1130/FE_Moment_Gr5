@@ -8,5 +8,10 @@ const apiUser = {
         );
         return response.data;
     },
+    logOut: async (refreshToken) => {
+        await axiosApi.post("/api/Auth/logout", JSON.stringify(refreshToken), {
+            headers: {'Content-Type': 'application/json'}
+        });
+    }
 };
 export default apiUser;
