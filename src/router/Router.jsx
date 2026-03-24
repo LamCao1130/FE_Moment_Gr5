@@ -13,6 +13,7 @@ import Confidant from "../pages/Confidant.jsx";
 import { SignalRProvider } from "../context/SignalRContext.jsx";
 import QuestionComponent from "../pages/QuestionComponent.jsx";
 import QuestionTest from "../pages/QuestionTest.jsx";
+import AdminDashboard from "../pages/Admin.jsx";
 
 export const router = createBrowserRouter([
   {
@@ -42,6 +43,12 @@ export const router = createBrowserRouter([
       { path: "chat", element: <Chat /> },
       { path: "confidant", element: <Confidant /> },
     ],
+  },
+  {
+    path: "/admin",
+    element: (
+          <AdminDashboard />
+    ),
   },
   {
     path: "/fail403",

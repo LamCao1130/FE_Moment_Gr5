@@ -35,8 +35,13 @@ export default function Login() {
         decodedToken[
           "http://schemas.microsoft.com/ws/2008/06/identity/claims/role"
         ];
-      if (role === "customer") {
+      localStorage.setItem("userRole", role);
+      if (role === "customer" || role === "Customer") {
         navigate("/customer");
+      } else if (role === "admin" || role === "Admin") {
+        navigate("/admin"); // ĐÁNH THẲNG VÀO ADMIN DASHBOARD
+      } else {
+        navigate("/"); // Mặc định nếu không rõ role
       }
     } catch (err) {
       console.error("Login failed:", err);
@@ -63,8 +68,13 @@ export default function Login() {
         decodedToken[
           "http://schemas.microsoft.com/ws/2008/06/identity/claims/role"
         ];
-      if (role === "customer") {
+      localStorage.setItem("userRole", role);
+      if (role === "customer" || role === "Customer") {
         navigate("/customer");
+      } else if (role === "admin" || role === "Admin") {
+        navigate("/admin"); // ĐÁNH THẲNG VÀO ADMIN DASHBOARD
+      } else {
+        navigate("/"); // Mặc định nếu không rõ role
       }
     } catch (err) {
       message.error("Đăng nhập thất bại");
