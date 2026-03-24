@@ -1,0 +1,338 @@
+/* --- ADMIN PANEL STYLES --- */
+@import url("https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css");
+/* --- CẤU TRÚC KHUNG CƠ BẢN (Sửa lỗi vỡ layout) --- */
+:root {
+    --primary-dark: #2c3e50;
+    --primary-green: #4CAF50;
+    --text-main: #2c3e50;
+    --text-light: #95a5a6;
+    --white: #ffffff;
+    --transition: all 0.3s ease;
+}
+
+body {
+    margin: 0;
+    font-family: 'Quicksand', sans-serif;
+    background-color: #F8F9FA;
+}
+
+a {
+    text-decoration: none;
+}
+
+/* Ép khung màn hình thành dạng lưới ngang */
+.dashboard-container.admin-layout {
+    display: flex;
+    min-height: 100vh;
+}
+
+/* --- Tùy chỉnh Logo --- */
+.logo-area {
+    display: flex;
+    align-items: center; /* Căn giữa logo và chữ ADMIN theo chiều dọc */
+    gap: 10px; /* Khoảng cách giữa logo và badge */
+    margin-bottom: 30px;
+    padding-left: 10px;
+}
+
+.admin-logo-img {
+    max-width: 100px; /* Giới hạn độ rộng của logo, bạn có thể tăng/giảm số này tùy ý */
+    height: auto;
+    object-fit: contain;
+}
+
+/* Sidebar cố định bên trái */
+.sidebar.admin-sidebar {
+    width: 260px;
+    background-color: var(--white);
+    padding: 30px 20px;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid #eee;
+    position: fixed;
+    height: 100vh;
+    top: 0;
+    left: 0;
+    z-index: 100;
+}
+
+.sidebar-menu { display: flex; flex-direction: column; margin-top: 30px;}
+.menu-item { display: flex; align-items: center; padding: 12px 15px; color: var(--text-light); text-decoration: none; font-weight: 600; border-radius: 12px; margin-bottom: 5px; transition: 0.3s; }
+.menu-item:hover, .menu-item.active { background-color: #f0f6f6; color: var(--primary-dark); }
+.menu-item i { font-size: 1.3rem; margin-right: 12px; }
+.sidebar-footer { margin-top: auto; border-top: 1px solid #eee; padding-top: 20px; }
+.logo-area { margin-bottom: 20px; padding-left: 10px; }
+.logo-text { font-size: 1.5rem; font-weight: 800; color: var(--primary-dark); }
+
+/* Đẩy nội dung chính sang phải 260px để không bị Sidebar đè lên */
+.main-content {
+    flex: 1;
+    margin-left: 260px;
+    padding: 30px 50px;
+}
+
+/* Căn chỉnh Topbar */
+.user-profile { display: flex; align-items: center; gap: 20px; }
+.avatar-small img { width: 45px; height: 45px; border-radius: 50%; object-fit: cover; }
+.notification-bell { font-size: 1.5rem; position: relative; cursor: pointer; color: var(--text-light); }
+.notification-bell .dot { width: 10px; height: 10px; background: #e74c3c; border-radius: 50%; position: absolute; top: 2px; right: 2px; border: 2px solid #F8F9FA; }
+.section-header h3 { font-size: 1.3rem; margin-bottom: 25px; color: var(--text-main); }
+/* Badge Admin ở Sidebar */
+.admin-badge {
+    background: #e74c3c;
+    color: white;
+    font-size: 0.6rem;
+    padding: 3px 6px;
+    border-radius: 6px;
+    vertical-align: middle;
+    margin-left: 5px;
+    font-weight: 700;
+}
+/* --- Ép phần cha Top Bar tàng hình, chỉ làm khung chứa --- */
+.top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 40px;
+    width: 100%;
+
+    /* 3 dòng này sẽ "tẩy" cái nền trắng vô duyên đi */
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+}
+
+/* --- Giữ ô con Search Bar trắng trẻo gọn gàng --- */
+.search-bar {
+    display: flex;
+    align-items: center;
+    background: white;
+    padding: 10px 20px;
+    border-radius: 20px;
+    width: 350px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.02);
+}
+
+.search-bar i { color: var(--text-light); margin-right: 10px; font-size: 1.2rem; }
+.search-bar input { border: none; outline: none; width: 100%; font-family: 'Quicksand', sans-serif; font-size: 0.95rem; background: transparent; }
+/* Admin Stats Grid */
+.admin-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 25px;
+    margin-bottom: 40px;
+}
+
+.stat-card {
+    background: white;
+    padding: 25px;
+    border-radius: 16px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.02);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: transform 0.3s ease;
+}
+.stat-card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,0.05); }
+
+.stat-label { font-size: 0.9rem; color: var(--text-light); margin-bottom: 5px; font-weight: 600; }
+.stat-value { font-size: 1.8rem; color: var(--text-main); margin-bottom: 8px; font-weight: 800; }
+.stat-trend { font-size: 0.8rem; color: var(--text-light); display: flex; align-items: center; gap: 5px; }
+.stat-trend.positive { color: #2E7D32; }
+.stat-trend.pending { color: #EF6C00; }
+
+.stat-icon {
+    width: 60px; height: 60px;
+    border-radius: 16px;
+    display: flex; justify-content: center; align-items: center;
+    font-size: 1.8rem;
+}
+
+/* Data Tables */
+.table-card {
+    background: white;
+    border-radius: 16px;
+    padding: 25px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.02);
+}
+
+.card-header {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;
+}
+.btn-outline-sm {
+    background: transparent; border: 1px solid #ddd; padding: 6px 15px; border-radius: 15px; cursor: pointer; font-family: 'Quicksand'; font-weight: 600; transition: 0.2s;
+}
+.btn-outline-sm:hover { border-color: var(--primary-dark); color: var(--primary-dark); }
+
+.data-table { width: 100%; border-collapse: collapse; text-align: left; }
+.data-table th {
+    padding: 15px 10px;
+    border-bottom: 2px solid #eee;
+    color: var(--text-light);
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+.data-table td {
+    padding: 15px 10px;
+    border-bottom: 1px solid #f5f5f5;
+    color: var(--text-main);
+    font-weight: 500;
+}
+.data-table tbody tr:hover { background-color: #fafafa; }
+
+/* Status Badges */
+.status-badge {
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+.status-badge.pending { background: #FFF3E0; color: #E65100; }
+.status-badge.success { background: #E8F5E9; color: #2E7D32; }
+.status-badge.processing { background: #E3F2FD; color: #1565C0; }
+
+/* Responsive Admin */
+@media (max-width: 768px) {
+    .search-bar { display: none; } /* Ẩn search trên mobile cho gọn */
+    .admin-stats-grid { grid-template-columns: 1fr 1fr; }
+    .data-table { display: block; overflow-x: auto; white-space: nowrap; }
+}
+
+
+/* --- USER MANAGEMENT TABLE STYLES --- */
+
+/* Căn chỉnh header của bảng */
+.header-actions {
+    display: flex;
+    align-items: center;
+}
+
+.btn-primary-sm {
+    background: var(--primary-dark);
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-family: 'Quicksand';
+    font-weight: 600;
+    transition: 0.2s;
+}
+.btn-primary-sm:hover { background: #1a252f; transform: translateY(-2px); }
+
+/* Cột thông tin người dùng (Avatar + Tên) */
+.user-info-cell {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+.user-cell-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #f0f0f0;
+}
+.user-cell-name {
+    font-weight: 700;
+    color: var(--text-main);
+    margin: 0;
+    font-size: 0.95rem;
+}
+.user-cell-id {
+    font-size: 0.75rem;
+    color: var(--text-light);
+}
+
+/* Cột ngày tạo */
+.created-date-cell {
+    color: var(--text-light) !important;
+    font-size: 0.9rem !important;
+}
+.created-date-cell i {
+    margin-right: 5px;
+    color: var(--primary-green);
+}
+
+/* Badge trạng thái bổ sung (Bị khóa) */
+.status-badge.danger {
+    background: #FFEBEE;
+    color: #C62828;
+}
+
+/* Nút hành động (Sửa/Xóa) */
+.action-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+}
+.action-btn {
+    background: transparent;
+    border: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: 0.2s;
+    font-size: 1.1rem;
+}
+.action-btn.edit { color: #1565C0; background: #E3F2FD; }
+.action-btn.edit:hover { background: #1565C0; color: white; }
+.action-btn.delete { color: #C62828; background: #FFEBEE; }
+.action-btn.delete:hover { background: #C62828; color: white; }
+
+/* Tránh vỡ bảng trên màn hình nhỏ */
+.table-responsive {
+    width: 100%;
+    overflow-x: auto;
+}
+
+
+
+/* --- PAGINATION STYLES --- */
+.pagination-area {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+    padding-top: 25px;
+    border-top: 1px solid #f0f0f0;
+    margin-top: 10px;
+}
+
+.page-btn {
+    background: white;
+    border: 1px solid #ddd;
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-family: 'Quicksand', sans-serif;
+    font-weight: 600;
+    color: var(--text-main);
+    transition: 0.2s;
+}
+
+.page-btn:hover:not(:disabled) {
+    border-color: var(--primary-dark);
+    color: var(--primary-dark);
+}
+
+.page-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    background: #fafafa;
+}
+
+.page-info {
+    font-weight: 700;
+    color: var(--text-light);
+    font-size: 0.95rem;
+    min-width: 100px;
+    text-align: center;
+}
